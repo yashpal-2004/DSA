@@ -1,3 +1,4 @@
+import StudyLoader from './StudyLoader';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { initializeApp, getApps } from 'firebase/app';
@@ -87,7 +88,7 @@ const BADGES = [
 
 const tierStyles = {
     bronze: { border: '#b45309', bg: '#fffbeb', text: '#b45309', borderLight: '#fed7aa' },
-    silver: { border: '#475569', bg: '#f8fafc', text: '#475569', borderLight: '#e2e8f0' },
+    silver: { border: '#475569', bg: '#f5eee5', text: '#475569', borderLight: '#dfcfc0' },
     gold: { border: '#a16207', bg: '#fefcbf', text: '#a16207', borderLight: '#fef08a' },
     platinum: { border: '#0369a1', bg: '#f0f9ff', text: '#0369a1', borderLight: '#bae6fd' },
     diamond: { border: '#6b21a8', bg: '#faf5ff', text: '#6b21a8', borderLight: '#e9d5ff' }
@@ -125,7 +126,7 @@ const ProgressCircle = ({ pct }) => {
                     cy="60"
                     r={radius}
                     fill="transparent"
-                    stroke="#e2e8f0"
+                    stroke="#dfcfc0"
                     strokeWidth={strokeWidth}
                 />
                 <circle
@@ -133,7 +134,7 @@ const ProgressCircle = ({ pct }) => {
                     cy="60"
                     r={radius}
                     fill="transparent"
-                    stroke="#3b82f6"
+                    stroke="#70283b"
                     strokeWidth={strokeWidth}
                     strokeDasharray={circumference}
                     strokeDashoffset={strokeDashoffset}
@@ -606,120 +607,24 @@ const A2ZDsaSheet = () => {
     };
 
     if (loading) {
-        return (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
-                <div className="loader" style={{ width: '40px', height: '40px', border: '4px solid #eff6ff', borderTop: '4px solid #3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-                <p style={{ marginTop: '1.5rem', fontWeight: 700, color: 'var(--text-muted)' }}>Syncing A2Z DSA progress...</p>
-                <style>{`
-                    @keyframes spin {
-                        0% { transform: rotate(0deg); }
-                        100% { transform: rotate(360deg); }
-                    }
-                `}</style>
-            </div>
-        );
-    }
-
-    if (activeVideo) {
-        return createPortal(
-            <div id="a2z-fullscreen-player-root" style={{
-                position: 'fixed',
-                left: 0,
-                top: 0,
-                width: '100vw',
-                height: '100vh',
-                background: '#0f172a',
-                zIndex: 99999,
-                display: 'flex',
-                flexDirection: 'column',
-                boxSizing: 'border-box'
-            }}>
-                {/* Header Overlay */}
-                <div style={{
-                    padding: '1rem 2rem',
-                    background: 'rgba(15, 23, 42, 0.9)',
-                    backdropFilter: 'blur(8px)',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '1.5rem',
-                    color: 'white'
-                }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', minWidth: 0 }}>
-                        <button 
-                            onClick={() => setActiveVideo(null)}
-                            style={{
-                                display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-                                padding: '0.6rem 1.25rem', border: '1px solid rgba(255, 255, 255, 0.2)',
-                                borderRadius: '0.75rem', background: 'rgba(255,255,255,0.08)', color: 'white',
-                                fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer',
-                                transition: 'all 0.2s'
-                            }}
-                            onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.15)'}
-                            onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
-                        >
-                            <ArrowLeft size={16} />
-                            Back to A2Z DSA
-                        </button>
-                        
-                        <div style={{ minWidth: 0 }}>
-                            <span style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Playing Video</span>
-                            <h2 style={{ margin: '0.1rem 0 0 0', fontSize: '1.15rem', fontWeight: 800, color: 'white', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{activeVideo.title}</h2>
-                        </div>
-                    </div>
-                    
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexShrink: 0 }}>
-                        <span style={{ fontSize: '0.9rem', color: '#94a3b8', fontWeight: 600 }}>
-                            Duration: {formatDuration(activeVideo.duration)}
-                        </span>
-                        
-                        <button
-                            onClick={() => handleToggleCompleted(activeVideo.id)}
-                            style={{
-                                display: 'flex', alignItems: 'center', gap: '0.5rem',
-                                padding: '0.6rem 1.25rem',
-                                background: completedMap[activeVideo.id] ? '#059669' : '#3b82f6',
-                                color: 'white',
-                                border: 'none', borderRadius: '0.5rem', fontWeight: 800,
-                                fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.2s'
-                            }}
-                        >
-                            <CheckCircle size={16} />
-                            {completedMap[activeVideo.id] ? 'Completed!' : 'Mark Completed'}
-                        </button>
-                    </div>
-                </div>
-
-                {/* Actual Fullscreen Player Video Frame */}
-                <div style={{ flex: 1, position: 'relative', width: '100%', height: '100%', background: 'black' }}>
-                    <iframe 
-                        src={`https://www.youtube.com/embed/${activeVideo.id}?autoplay=1`}
-                        title={activeVideo.title}
-                        frameBorder="0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        allowFullScreen
-                        style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }}
-                    />
-                </div>
-            </div>,
-            document.body
-        );
+        return <StudyLoader message="Syncing your A2Z progress" compact />;
     }
 
     return (
         <div className="container" style={{ paddingTop: '1.5rem', paddingBottom: '5rem', minHeight: '100vh', boxSizing: 'border-box' }}>
             {/* Header */}
             <header style={{ marginBottom: '2rem', position: 'relative' }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem', background: '#eff6ff', color: '#2563eb', padding: '0.5rem 1.25rem', borderRadius: '2rem', fontWeight: 800, fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.75rem', border: '1px solid #dbeafe' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem', background: '#f3e5e4', color: '#50182a', padding: '0.5rem 1.25rem', borderRadius: '2rem', fontWeight: 800, fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.75rem', border: '1px solid #e8d3d0' }}>
                     <Target size={16} />
                     Striver's A2Z Sheet
                 </div>
+                <h1 className="section-title">A2Z DSA Course</h1>
+                <p style={{ color: 'var(--text-muted)' }}>Track your course progress and practice by topic.</p>
             </header>
 
             {/* Dashboard Stats */}
             <section className="a2z-stats-section">
-                <div className="glass-card" style={{ padding: '2rem', display: 'flex', alignItems: 'center', gap: '2rem', background: 'white', flex: '1 1 350px', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)' }}>
+                <div className="glass-card" style={{ padding: '2rem', display: 'flex', alignItems: 'center', gap: '2rem', background: 'var(--bg-card)', flex: '1 1 350px', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)' }}>
                     <ProgressCircle pct={pct} />
                     <div>
                         <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 0.5rem 0' }}>{getMotivationalLabel()}</h3>
@@ -727,41 +632,41 @@ const A2ZDsaSheet = () => {
                     </div>
                 </div>
 
-                <div className="glass-card" style={{ padding: '1.5rem', background: 'white', flex: '2 1 600px', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)' }}>
+                <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--bg-card)', flex: '2 1 600px', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '1rem' }}>
-                        <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #f1f5f9', textAlign: 'center' }}>
+                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
                             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--text-main)' }}>{totalVideos}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Total Videos</div>
                         </div>
-                        <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #f1f5f9', textAlign: 'center' }}>
+                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
                             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#10b981' }}>{completedVideosCount}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Completed</div>
                         </div>
-                        <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #f1f5f9', textAlign: 'center' }}>
+                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
                             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#ea580c' }}>{remainingVideosCount}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Videos Left</div>
                         </div>
-                        <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #f1f5f9', textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#2563eb' }}>{formatDurationSummary(totalDuration)}</div>
+                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
+                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#50182a' }}>{formatDurationSummary(totalDuration)}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Total Hours</div>
                         </div>
-                        <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #f1f5f9', textAlign: 'center' }}>
+                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
                             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#059669' }}>{formatDurationSummary(completedDuration)}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Time Watched</div>
                         </div>
-                        <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #f1f5f9', textAlign: 'center' }}>
+                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
                             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#ef4444' }}>{formatDurationSummary(remainingDuration)}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Time Left</div>
                         </div>
-                        <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #f1f5f9', textAlign: 'center' }}>
+                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
                             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#eab308' }}>{totalLcCount}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Mapped LCs</div>
                         </div>
-                        <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #f1f5f9', textAlign: 'center' }}>
+                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
                             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#d97706' }}>{solvedLcCount}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>LCs Solved</div>
                         </div>
-                        <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #f1f5f9', textAlign: 'center' }}>
+                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
                             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#ea580c' }}>{remainingLcCount}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>LC Remaining</div>
                         </div>
@@ -770,14 +675,14 @@ const A2ZDsaSheet = () => {
             </section>
 
             {/* Tabs View Selector */}
-            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', borderBottom: '1px solid #dfcfc0', paddingBottom: '0.5rem' }}>
                 <button 
                     onClick={() => setActiveTab('checklist')} 
                     style={{
                         display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', 
                         border: 'none', background: 'none', cursor: 'pointer', 
-                        fontWeight: 700, fontSize: '0.95rem', color: activeTab === 'checklist' ? '#2563eb' : '#64748b',
-                        borderBottom: activeTab === 'checklist' ? '2px solid #2563eb' : 'none',
+                        fontWeight: 700, fontSize: '0.95rem', color: activeTab === 'checklist' ? '#50182a' : '#725b61',
+                        borderBottom: activeTab === 'checklist' ? '2px solid #50182a' : 'none',
                         transition: 'all 0.2s'
                     }}
                 >
@@ -789,8 +694,8 @@ const A2ZDsaSheet = () => {
                     style={{
                         display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', 
                         border: 'none', background: 'none', cursor: 'pointer', 
-                        fontWeight: 700, fontSize: '0.95rem', color: activeTab === 'heatmap' ? '#2563eb' : '#64748b',
-                        borderBottom: activeTab === 'heatmap' ? '2px solid #2563eb' : 'none',
+                        fontWeight: 700, fontSize: '0.95rem', color: activeTab === 'heatmap' ? '#50182a' : '#725b61',
+                        borderBottom: activeTab === 'heatmap' ? '2px solid #50182a' : 'none',
                         transition: 'all 0.2s'
                     }}
                 >
@@ -806,7 +711,7 @@ const A2ZDsaSheet = () => {
                     <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '2rem' }}>
                         {/* Search */}
                         <div style={{ position: 'relative', flex: '1 1 300px' }}>
-                            <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+                            <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#987e79' }} />
                             <input 
                                 type="text"
                                 placeholder="Search videos by title or LeetCode mapping..."
@@ -814,8 +719,8 @@ const A2ZDsaSheet = () => {
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 style={{
                                     width: '100%', padding: '0.75rem 1rem 0.75rem 2.75rem',
-                                    border: '1px solid #e2e8f0', borderRadius: '0.75rem',
-                                    fontSize: '0.95rem', background: 'white', boxSizing: 'border-box',
+                                    border: '1px solid #dfcfc0', borderRadius: '0.75rem',
+                                    fontSize: '0.95rem', background: 'var(--bg-card)', boxSizing: 'border-box',
                                     color: 'var(--text-main)'
                                 }}
                             />
@@ -827,9 +732,9 @@ const A2ZDsaSheet = () => {
                                 onClick={() => setDropdownOpen(!dropdownOpen)}
                                 style={{
                                     padding: '0.75rem 1.25rem',
-                                    border: '1px solid #e2e8f0',
+                                    border: '1px solid #dfcfc0',
                                     borderRadius: '0.75rem',
-                                    background: 'white',
+                                    background: 'var(--bg-card)',
                                     fontWeight: 700,
                                     color: '#475569',
                                     fontSize: '0.95rem',
@@ -841,11 +746,11 @@ const A2ZDsaSheet = () => {
                                     boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
                                 }}
                                 onMouseEnter={(e) => {
-                                    e.currentTarget.style.borderColor = '#cbd5e1';
+                                    e.currentTarget.style.borderColor = '#cbb8aa';
                                     e.currentTarget.style.boxShadow = '0 2px 4px rgba(0,0,0,0.04)';
                                 }}
                                 onMouseLeave={(e) => {
-                                    e.currentTarget.style.borderColor = '#e2e8f0';
+                                    e.currentTarget.style.borderColor = '#dfcfc0';
                                     e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.02)';
                                 }}
                             >
@@ -853,7 +758,7 @@ const A2ZDsaSheet = () => {
                                 <motion.div
                                     animate={{ rotate: dropdownOpen ? 180 : 0 }}
                                     transition={{ duration: 0.2 }}
-                                    style={{ display: 'inline-flex', alignItems: 'center', color: '#64748b' }}
+                                    style={{ display: 'inline-flex', alignItems: 'center', color: '#725b61' }}
                                 >
                                     <ChevronDown size={16} />
                                 </motion.div>
@@ -871,8 +776,8 @@ const A2ZDsaSheet = () => {
                                             top: '105%',
                                             left: 0,
                                             width: '100%',
-                                            background: 'white',
-                                            border: '1px solid #e2e8f0',
+                                            background: 'var(--bg-card)',
+                                            border: '1px solid #dfcfc0',
                                             borderRadius: '0.75rem',
                                             boxShadow: '0 10px 25px rgba(0,0,0,0.08)',
                                             zIndex: 50,
@@ -893,15 +798,15 @@ const A2ZDsaSheet = () => {
                                                         padding: '0.65rem 1rem',
                                                         fontSize: '0.9rem',
                                                         fontWeight: isSelected ? 800 : 600,
-                                                        color: isSelected ? '#2563eb' : '#475569',
-                                                        background: isSelected ? '#eff6ff' : 'transparent',
+                                                        color: isSelected ? '#50182a' : '#475569',
+                                                        background: isSelected ? '#f3e5e4' : 'transparent',
                                                         cursor: 'pointer',
                                                         transition: 'all 0.15s'
                                                     }}
                                                     onMouseEnter={(e) => {
                                                         if (!isSelected) {
-                                                            e.currentTarget.style.background = '#f8fafc';
-                                                            e.currentTarget.style.color = '#1e293b';
+                                                            e.currentTarget.style.background = '#f5eee5';
+                                                            e.currentTarget.style.color = '#351b24';
                                                         }
                                                     }}
                                                     onMouseLeave={(e) => {
@@ -945,9 +850,9 @@ const A2ZDsaSheet = () => {
                                 style={{
                                     whiteSpace: 'nowrap', padding: '0.5rem 1.25rem',
                                     borderRadius: '2rem', border: '1px solid',
-                                    borderColor: activeCategory === cat ? '#2563eb' : '#e2e8f0',
-                                    background: activeCategory === cat ? '#eff6ff' : 'white',
-                                    color: activeCategory === cat ? '#2563eb' : '#64748b',
+                                    borderColor: activeCategory === cat ? '#50182a' : '#dfcfc0',
+                                    background: activeCategory === cat ? '#f3e5e4' : 'white',
+                                    color: activeCategory === cat ? '#50182a' : '#725b61',
                                     fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer',
                                     transition: 'all 0.2s'
                                 }}
@@ -963,8 +868,8 @@ const A2ZDsaSheet = () => {
                         {/* Video List Grid Column */}
                         <div style={{ flex: 1, minWidth: 0 }}>
                             {filteredVideos.length === 0 ? (
-                                <div className="glass-card" style={{ padding: '4rem 2rem', textAlign: 'center', background: 'white' }}>
-                                    <Film size={48} style={{ opacity: 0.1, marginBottom: '1.5rem', color: '#64748b' }} />
+                                <div className="glass-card" style={{ padding: '4rem 2rem', textAlign: 'center', background: 'var(--bg-card)' }}>
+                                    <Film size={48} style={{ opacity: 0.1, marginBottom: '1.5rem', color: '#725b61' }} />
                                     <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>No videos match your filter</h3>
                                     <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem', margin: 0 }}>Try clearing your search query or choosing another status filter.</p>
                                 </div>
@@ -993,9 +898,9 @@ const A2ZDsaSheet = () => {
                                                 key={video.id}
                                                 className="glass-card"
                                                 style={{
-                                                    background: 'white',
+                                                    background: 'var(--bg-card)',
                                                     borderRadius: '1.25rem',
-                                                    border: '1px solid #f1f5f9',
+                                                    border: '1px solid #eee3d8',
                                                     boxShadow: '0 10px 30px rgba(0,0,0,0.02)',
                                                     display: 'flex',
                                                     flexDirection: 'column',
@@ -1008,7 +913,7 @@ const A2ZDsaSheet = () => {
                                                 {/* Top Row: Index & Completed Checkmark */}
                                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                                                     <div style={{
-                                                        background: isCompleted ? '#e6f4ea' : '#f1f5f9',
+                                                        background: isCompleted ? '#e6f4ea' : '#eee3d8',
                                                         color: isCompleted ? '#137333' : '#475569',
                                                         fontSize: '0.75rem',
                                                         fontWeight: 800,
@@ -1023,8 +928,8 @@ const A2ZDsaSheet = () => {
                                                         style={{
                                                             width: '28px', height: '28px', borderRadius: '50%',
                                                             border: 'none',
-                                                            background: isCompleted ? '#10b981' : '#f1f5f9',
-                                                            color: isCompleted ? 'white' : '#94a3b8',
+                                                            background: isCompleted ? '#10b981' : '#eee3d8',
+                                                            color: isCompleted ? 'white' : '#987e79',
                                                             display: 'flex', alignItems: 'center',
                                                             justifyContent: 'center', cursor: 'pointer',
                                                             transition: 'all 0.2s'
@@ -1045,7 +950,7 @@ const A2ZDsaSheet = () => {
                                                         aspectRatio: '16/9',
                                                         cursor: 'pointer',
                                                         marginBottom: '1rem',
-                                                        border: '1px solid #f1f5f9'
+                                                        border: '1px solid #eee3d8'
                                                     }}
                                                 >
                                                     <img 
@@ -1063,10 +968,10 @@ const A2ZDsaSheet = () => {
                                                     >
                                                         <div style={{
                                                             width: '40px', height: '40px', borderRadius: '50%',
-                                                            background: 'white', display: 'flex', alignItems: 'center',
+                                                            background: 'var(--bg-card)', display: 'flex', alignItems: 'center',
                                                             justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
                                                         }}>
-                                                            <Play size={18} fill="#2563eb" color="#2563eb" style={{ marginLeft: '2px' }} />
+                                                            <Play size={18} fill="#50182a" color="#50182a" style={{ marginLeft: '2px' }} />
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1077,7 +982,7 @@ const A2ZDsaSheet = () => {
                                                         margin: '0 0 0.75rem 0',
                                                         fontSize: '0.9rem',
                                                         fontWeight: 700,
-                                                        color: isCompleted ? '#94a3b8' : 'var(--text-main)',
+                                                        color: isCompleted ? '#987e79' : 'var(--text-main)',
                                                         textDecoration: isCompleted ? 'line-through' : 'none',
                                                         lineHeight: '1.4',
                                                         flex: 1,
@@ -1094,13 +999,13 @@ const A2ZDsaSheet = () => {
                                                         display: 'flex',
                                                         alignItems: 'center',
                                                         gap: '0.5rem',
-                                                        background: '#f8fafc',
+                                                        background: '#f5eee5',
                                                         padding: '0.4rem 0.75rem',
                                                         borderRadius: '0.5rem',
                                                         fontSize: '0.75rem',
-                                                        color: '#64748b',
+                                                        color: '#725b61',
                                                         marginBottom: '1rem',
-                                                        border: '1px solid #f1f5f9'
+                                                        border: '1px solid #eee3d8'
                                                     }}>
                                                         <Calendar size={14} />
                                                         <span>Checked: {formattedCheckTime}</span>
@@ -1108,8 +1013,8 @@ const A2ZDsaSheet = () => {
                                                 )}
                                                 
                                                 {/* Bottom Row Controls */}
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem', marginTop: 'auto' }}>
-                                                    <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 700 }}>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #eee3d8', paddingTop: '0.75rem', marginTop: 'auto' }}>
+                                                    <span style={{ fontSize: '0.75rem', color: '#725b61', fontWeight: 700 }}>
                                                         {formatDuration(video.duration)}
                                                     </span>
                                                     
@@ -1117,7 +1022,7 @@ const A2ZDsaSheet = () => {
                                                         fontSize: '0.65rem',
                                                         fontWeight: 800,
                                                         padding: '0.15rem 0.5rem',
-                                                        background: '#f1f5f9',
+                                                        background: '#eee3d8',
                                                         color: '#475569',
                                                         borderRadius: '4px',
                                                         textOverflow: 'ellipsis',
@@ -1137,7 +1042,7 @@ const A2ZDsaSheet = () => {
                                                                     style={{
                                                                         width: '16px', height: '16px', borderRadius: '3px',
                                                                         border: '1.5px solid',
-                                                                        borderColor: isLcSolved ? '#d97706' : '#cbd5e1',
+                                                                        borderColor: isLcSolved ? '#d97706' : '#cbb8aa',
                                                                         background: isLcSolved ? '#fef3c7' : 'transparent',
                                                                         color: '#d97706', display: 'flex', alignItems: 'center',
                                                                         justifyContent: 'center', cursor: 'pointer', flexShrink: 0
@@ -1164,7 +1069,7 @@ const A2ZDsaSheet = () => {
                                                             target="_blank"
                                                             rel="noopener noreferrer"
                                                             style={{
-                                                                color: '#94a3b8',
+                                                                color: '#987e79',
                                                                 display: 'flex',
                                                                 alignItems: 'center'
                                                             }}
@@ -1182,8 +1087,8 @@ const A2ZDsaSheet = () => {
                         </div>
 
                         {/* Sidebar Column - Badges */}
-                        <aside className="glass-card" style={{ padding: '1.5rem', background: 'white', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)', sticky: 'top', top: '2rem' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
+                        <aside className="glass-card" style={{ padding: '1.5rem', background: 'var(--bg-card)', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)', sticky: 'top', top: '2rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '1px solid #dfcfc0', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
                                 <Trophy size={20} color="#eab308" />
                                 <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-main)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Achievements</h3>
                             </div>
@@ -1203,8 +1108,8 @@ const A2ZDsaSheet = () => {
                                                 gap: '1rem',
                                                 padding: '0.85rem 1rem', 
                                                 borderRadius: '1rem',
-                                                background: 'white',
-                                                border: isUnlocked ? `1px solid ${style.borderLight}` : '1px solid #f1f5f9',
+                                                background: 'var(--bg-card)',
+                                                border: isUnlocked ? `1px solid ${style.borderLight}` : '1px solid #eee3d8',
                                                 boxShadow: isUnlocked ? '0 4px 15px rgba(0, 0, 0, 0.02)' : 'none',
                                                 opacity: isUnlocked ? 1 : 0.6,
                                                 transition: 'all 0.3s'
@@ -1215,12 +1120,12 @@ const A2ZDsaSheet = () => {
                                                 width: '46px', 
                                                 height: '46px', 
                                                 borderRadius: '50%',
-                                                background: isUnlocked ? style.bg : '#f8fafc',
-                                                border: isUnlocked ? `1.5px solid ${style.borderLight}` : '1.5px solid #e2e8f0',
+                                                background: isUnlocked ? style.bg : '#f5eee5',
+                                                border: isUnlocked ? `1.5px solid ${style.borderLight}` : '1.5px solid #dfcfc0',
                                                 display: 'flex', 
                                                 alignItems: 'center', 
                                                 justifyContent: 'center',
-                                                color: isUnlocked ? style.text : '#94a3b8',
+                                                color: isUnlocked ? style.text : '#987e79',
                                                 flexShrink: 0
                                             }}>
                                                 <IconComponent size={20} />
@@ -1235,8 +1140,8 @@ const A2ZDsaSheet = () => {
                                                     textTransform: 'uppercase',
                                                     padding: '0.1rem 0.4rem',
                                                     borderRadius: '100px',
-                                                    background: isUnlocked ? style.bg : '#f1f5f9',
-                                                    color: isUnlocked ? style.text : '#64748b',
+                                                    background: isUnlocked ? style.bg : '#eee3d8',
+                                                    color: isUnlocked ? style.text : '#725b61',
                                                     marginBottom: '0.2rem'
                                                 }}>
                                                     {badge.tier}
@@ -1253,7 +1158,7 @@ const A2ZDsaSheet = () => {
                                                     marginTop: '0.3rem',
                                                     fontSize: '0.65rem',
                                                     fontWeight: 700,
-                                                    color: isUnlocked ? '#16a34a' : '#94a3b8'
+                                                    color: isUnlocked ? '#16a34a' : '#987e79'
                                                 }}>
                                                     {isUnlocked ? (
                                                         <>
@@ -1277,8 +1182,8 @@ const A2ZDsaSheet = () => {
             {/* Heatmap View */}
             {activeTab === 'heatmap' && (
                 <>
-                    <div className="glass-card" style={{ padding: '2rem', background: 'white', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)', overflowX: 'auto', marginBottom: '2.5rem' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', minWidth: '800px', borderBottom: '1px solid #f1f5f9', paddingBottom: '1rem' }}>
+                    <div className="glass-card" style={{ padding: '2rem', background: 'var(--bg-card)', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)', overflowX: 'auto', marginBottom: '2.5rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', minWidth: '800px', borderBottom: '1px solid #eee3d8', paddingBottom: '1rem' }}>
                             <div style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--text-main)' }}>
                                 {activityStats.totalSubmissions} <span style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.9rem' }}>submissions in the past one year</span>
                             </div>
@@ -1359,7 +1264,7 @@ const A2ZDsaSheet = () => {
                         <div style={{ position: 'absolute', left: '7px', top: '10px', bottom: '0', width: '2px', background: 'linear-gradient(to bottom, var(--primary), var(--bg-dark) 80%)', borderRadius: '4px' }}></div>
 
                         {groupedLogs.length === 0 ? (
-                            <div className="glass-card" style={{ padding: '4rem 2rem', textAlign: 'center', background: 'white' }}>
+                            <div className="glass-card" style={{ padding: '4rem 2rem', textAlign: 'center', background: 'var(--bg-card)' }}>
                                 <History size={60} style={{ opacity: 0.1, marginBottom: '1.5rem' }} />
                                 <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>No Submissions Yet</h3>
                                 <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>Mark your first video completed to start the logs!</p>
@@ -1375,7 +1280,7 @@ const A2ZDsaSheet = () => {
                                         width: '16px',
                                         height: '16px',
                                         borderRadius: '50%',
-                                        background: 'white',
+                                        background: 'var(--bg-card)',
                                         border: `3px solid ${idx === 0 ? 'var(--primary)' : 'var(--border)'}`,
                                         zIndex: 1,
                                         boxShadow: idx === 0 ? '0 0 15px rgba(59, 130, 246, 0.2)' : 'none'
@@ -1384,7 +1289,7 @@ const A2ZDsaSheet = () => {
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                                             <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>{group.dateStr}</span>
-                                            <div style={{ padding: '4px 12px', background: '#eff6ff', color: '#3b82f6', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 800, border: '1px solid #dbeafe' }}>
+                                            <div style={{ padding: '4px 12px', background: '#f3e5e4', color: '#70283b', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 800, border: '1px solid #e8d3d0' }}>
                                                 {group.submissions.length} Video{group.submissions.length !== 1 ? 's' : ''} Completed
                                             </div>
                                         </div>
@@ -1394,10 +1299,10 @@ const A2ZDsaSheet = () => {
                                                 <div
                                                     key={`${sub.videoId}-${i}`}
                                                     className="glass-card"
-                                                    style={{ padding: '1rem 1.25rem', borderLeft: '4px solid #3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', background: 'white' }}
+                                                    style={{ padding: '1rem 1.25rem', borderLeft: '4px solid #70283b', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', background: 'var(--bg-card)' }}
                                                 >
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
-                                                        <div style={{ padding: '6px', background: '#eff6ff', borderRadius: '8px', color: '#3b82f6', flexShrink: 0 }}>
+                                                        <div style={{ padding: '6px', background: '#f3e5e4', borderRadius: '8px', color: '#70283b', flexShrink: 0 }}>
                                                             <Check size={16} strokeWidth={3} />
                                                         </div>
                                                         <div style={{ minWidth: 0 }}>

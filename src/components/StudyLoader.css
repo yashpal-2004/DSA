@@ -1,0 +1,98 @@
+.study-loader {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 1.5rem;
+    background: radial-gradient(ellipse at 50% 38%, #773449, transparent 48%),
+                linear-gradient(135deg, #32101e, #571e33 65%, #35121f);
+    color: #fff3e5;
+}
+.study-loader-compact {
+    min-height: 55vh;
+    background: transparent;
+    color: var(--text-main);
+}
+.study-loader-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+.study-loader-emblem {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 108px;
+    height: 108px;
+    margin-bottom: 1.25rem;
+}
+.study-loader-emblem img {
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+    box-shadow: 0 8px 28px rgba(26, 5, 15, 0.3);
+    animation: emblem-breathe 2.4s ease-in-out infinite;
+}
+.study-loader-orbit {
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgba(221, 172, 119, 0.25);
+    border-top: 2px solid #edc593;
+    border-radius: 50%;
+    animation: atlas-orbit 1.6s linear infinite;
+}
+.study-loader-orbit::after {
+    content: '';
+    position: absolute;
+    top: 12%;
+    right: 12%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f2d2a3;
+    box-shadow: 0 0 10px rgba(242, 210, 163, 0.6);
+}
+.study-loader-brand {
+    font-family: var(--heading-font);
+    font-size: clamp(2.5rem, 5vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+}
+.study-loader-content p {
+    margin-top: 0.65rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    opacity: 0.8;
+}
+.study-loader-track {
+    width: 160px;
+    height: 3px;
+    margin-top: 1.4rem;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(197, 151, 115, 0.25);
+}
+.study-loader-track span {
+    display: block;
+    width: 42%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #ae7755, #f1d1a0);
+    animation: atlas-sweep 1.6s ease-in-out infinite;
+}
+@keyframes atlas-orbit { to { transform: rotate(360deg); } }
+@keyframes emblem-breathe {
+    50% { transform: scale(1.045); }
+}
+@keyframes atlas-sweep {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(350%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .study-loader-orbit, .study-loader-emblem img, .study-loader-track span {
+        animation: none;
+    }
+    .study-loader-track span { width: 100%; }
+}

@@ -1,16 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
 
 :root {
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --bg-dark: #f8fafc;
-  --bg-card: #ffffff;
-  --text-main: #1e293b;
-  --text-muted: #64748b;
+  --primary: #70283b;
+  --primary-hover: #50182a;
+  --bg-dark: #f4eee5;
+  --bg-card: #fffaf3;
+  --text-main: #351b24;
+  --text-muted: #725b61;
   --easy: #10b981;
   --medium: #f59e0b;
   --hard: #ef4444;
-  --border: #e2e8f0;
+  --border: #dfcfc0;
   --glass: rgba(255, 255, 255, 0.7);
   --glass-border: rgba(0, 0, 0, 0.05);
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
@@ -18,6 +18,8 @@
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --gold: #ac8252;
+  --heading-font: "Cormorant Garamond", Georgia, serif;
   --radius: 1.25rem;
   --sidebar-width: 280px;
 }
@@ -29,8 +31,18 @@
   font-family: 'Outfit', sans-serif;
 }
 
+html, body {
+  overflow-x: clip;
+}
+
+#root {
+  width: 100%;
+  min-width: 0;
+}
+
 body {
-  background-color: var(--bg-dark);
+  background: radial-gradient(ellipse at 10% 0%, #fff8ee 0%, transparent 48%), linear-gradient(145deg, #f6efe4, #eee2d4);
+  background-attachment: fixed;
   color: var(--text-main);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -152,8 +164,8 @@ body {
 
 .premium-table th {
   padding: 1.25rem 1.5rem;
-  background: #f8fafc;
-  color: #64748b;
+  background: #f4eee5;
+  color: #725b61;
   font-size: 0.8rem;
   text-transform: uppercase;
   font-weight: 700;
@@ -167,7 +179,7 @@ body {
 }
 
 .premium-table tr:hover td {
-  background: #f8fafc;
+  background: #f4eee5;
 }
 
 /* Loader */
@@ -175,7 +187,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  width: 100vw;
+  width: 100%;
   align-items: center;
   justify-content: center;
   background: var(--bg-dark);
@@ -185,7 +197,7 @@ body {
 .loader {
   width: 60px;
   height: 60px;
-  border: 5px solid #e2e8f0;
+  border: 5px solid #dfcfc0;
   border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
@@ -233,4 +245,46 @@ body {
   .a2z-stats-section > div {
     flex: 1 1 100% !important;
   }
+}
+
+/* Editorial typography and warm accents */
+h1, h2, .section-title {
+  font-family: var(--heading-font);
+  letter-spacing: -0.035em;
+}
+.section-title {
+  font-weight: 700;
+  color: var(--primary-hover);
+}
+.overview-heading {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1.5rem;
+}
+.overview-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.overview-eyebrow::before {
+  content: '';
+  width: 1.75rem;
+  height: 1px;
+  background: var(--gold);
+}
+.overview-heading .section-title {
+  font-size: clamp(2.8rem, 5vw, 4.2rem);
+  line-height: 1.1;
+}
+.glass-card {
+  border-color: var(--border);
+  box-shadow: 0 4px 16px rgba(80, 36, 39, 0.07);
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }

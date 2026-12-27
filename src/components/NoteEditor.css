@@ -1,0 +1,93 @@
+.note-editor { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-card); }
+.note-editor-top, .note-editor-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem; }
+.note-editor-top { justify-content: space-between; gap: .4rem; padding: .45rem; background: #f3e9e0; border-bottom: 1px solid var(--border); }
+.note-editor button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; border: 0; border-radius: 6px; padding: .4rem; background: transparent; color: var(--primary); cursor: pointer; }
+.note-editor button:hover { background: #e8d8d5; }
+.note-editor button:disabled { opacity: .4; cursor: default; }
+.note-editor .note-preview-toggle { font-size: .8rem; font-weight: 700; padding-inline: .5rem; }
+.note-editor textarea, .note-preview { display: block; width: 100%; min-height: 170px; padding: .85rem; border: 0; background: transparent; color: var(--text-main); font: inherit; line-height: 1.55; }
+.note-editor textarea { resize: vertical; outline-offset: -2px; }
+.note-editor-hint { padding: .4rem .75rem; font-size: .7rem; color: var(--text-muted); border-top: 1px solid var(--border); }
+.note-content { min-width: 0; overflow-wrap: anywhere; font-style: normal; }
+.note-content p { white-space: pre-wrap; margin: 0; }
+.note-content ul, .note-content ol { padding-left: 1.4rem; margin: .25rem 0; }
+.note-content h4 { margin: .35rem 0; font-weight: 700; font-size: 1.05em; }
+.note-content code { font-family: Consolas, monospace; background: #eaded5; border-radius: 4px; padding: .05rem .2rem; }
+.note-content pre { padding: .6rem; border-radius: 7px; background: #351b24; color: #fff3e5; white-space: pre-wrap; overflow-wrap: anywhere; margin: .4rem 0; }
+.note-content pre code { background: transparent; color: inherit; padding: 0; }
+.note-content blockquote { border-left: 2px solid var(--gold); padding-left: .6rem; margin: .35rem 0; }
+.note-blank { height: .5em; }
+.glass-card:has(.note-editor), .collection-dialog:has(.note-editor) { max-width: min(680px, calc(100vw - 2rem)) !important; }
+.collection-dialog .note-editor { margin-top: 1rem; }
+.collection-dialog .note-editor textarea {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.note-suggestions {
+    display: grid;
+    gap: .35rem;
+    max-height: 190px;
+    overflow-y: auto;
+    padding: .6rem .7rem;
+    border-top: 1px solid var(--border);
+    background: #f8f1e9;
+}
+.note-suggestions-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: .5rem;
+    color: var(--primary);
+    font-size: .8rem;
+    font-weight: 700;
+}
+.note-suggestions-heading span, .note-suggestions small {
+    color: var(--text-muted);
+    font-size: .7rem;
+    font-weight: 500;
+}
+.note-suggestions button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .6rem;
+    padding: .5rem .6rem;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    text-align: left;
+}
+.note-suggestions small { white-space: nowrap; }
+.note-suggestion-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: .8rem;
+}
+.glass-card:has(.note-editor), .collection-dialog:has(.note-editor) {
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.note-rich-input {
+    min-height: 170px;
+    max-height: 42vh;
+    overflow-y: auto;
+    padding: .85rem;
+    color: var(--text-main);
+    line-height: 1.55;
+    outline-offset: -2px;
+    overflow-wrap: anywhere;
+}
+.note-rich-input:empty::before { content: attr(data-placeholder); color: var(--text-muted); pointer-events: none; }
+.note-rich-input h2 { font-size: 1.35em; font-weight: 700; }
+.note-rich-input pre, .note-rich-input blockquote, .note-rich-input code {
+    white-space: pre-wrap;
+}
+.note-rich-input pre { padding: .65rem; background: #351b24; color: #fff3e5; border-radius: 6px; font-family: Consolas, monospace; }
+.note-rich-input code { background: #eaded5; border-radius: 4px; font-family: Consolas, monospace; }
+.note-rich-input blockquote { border-left: 3px solid var(--gold); padding-left: .65rem; margin: .35rem 0; color: var(--text-muted); }
+.note-rich-input ul, .note-rich-input ol { padding-left: 1.5rem; }
+.note-rich-input .note-content h4 { font-size: 1.2em; }

@@ -1,0 +1,38 @@
+.collection-kicker { display: flex; align-items: center; gap: .4rem; color: var(--primary); font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.collection-page > header .collection-kicker { color: #e8cba8; margin-bottom: .35rem; }
+.collection-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; margin: 1.25rem 0; }
+.collection-tabs { display: flex; gap: .3rem; padding: .25rem; background: #eaded5; border-radius: 9px; }
+.collection-tabs button, .collection-actions button, .collection-add-note, .collection-dialog button, .collection-empty button { display: inline-flex; align-items: center; gap: .4rem; border: 0; cursor: pointer; color: var(--text-muted); background: transparent; font-weight: 600; }
+.collection-tabs button { padding: .45rem .75rem; border-radius: 7px; }
+.collection-tabs button.selected { color: var(--primary); background: var(--bg-card); box-shadow: 0 1px 4px #351b2420; }
+.collection-tabs span { font-size: .75rem; opacity: .8; }
+.collection-search { display: flex; align-items: center; gap: .5rem; padding: .55rem .75rem; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-card); color: var(--text-muted); }
+.collection-search input { min-width: 0; width: 190px; border: 0; outline: none; background: transparent; color: var(--text-main); font-size: .9rem; }
+.collection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: .9rem; align-items: stretch; }
+.collection-card, .collection-empty, .collection-dialog { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 3px 12px rgba(65, 26, 38, .06); }
+.collection-card { display: flex; flex-direction: column; gap: .7rem; padding: 1rem; min-width: 0; }
+.collection-card-meta, .collection-actions, .collection-dialog-heading, .collection-dialog-actions { display: flex; align-items: center; gap: .5rem; }
+.collection-card-meta, .collection-dialog-heading { justify-content: space-between; }
+.collection-topic { color: var(--primary); background: #f3e5e4; border-radius: 6px; padding: .25rem .55rem; text-decoration: none; font-size: .78rem; font-weight: 700; }
+.collection-card h2, .collection-dialog h2, .collection-empty h2 { font-size: 1.2rem; line-height: 1.35; font-weight: 700; color: var(--text-main); }
+.collection-card h2 a { color: inherit; text-decoration: none; }
+.collection-card h2 a:hover { color: var(--primary); text-decoration: underline; }
+.collection-card h2 svg { vertical-align: middle; color: var(--text-muted); }
+.collection-note { display: flex; align-items: flex-start; gap: .45rem; padding: .65rem; background: #f5eee5; border-left: 2px solid var(--gold); border-radius: 6px; color: var(--text-muted); }
+.collection-note svg { flex-shrink: 0; margin-top: .15rem; }
+.collection-note p { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-size: .85rem; }
+.collection-add-note { align-self: flex-start; padding: .3rem 0; color: var(--primary); font-size: .85rem; }
+.collection-actions { margin-top: auto; padding-top: .7rem; border-top: 1px solid var(--border); }
+.collection-actions button { padding: .4rem .5rem; border-radius: 6px; font-size: .8rem; }
+.collection-actions button:hover { background: #f3e5e4; color: var(--primary); }
+.collection-actions .solved { color: #287456; }
+.collection-actions .remove { margin-left: auto; color: var(--primary); }
+.collection-empty { padding: 3rem 1rem; text-align: center; color: var(--text-muted); }
+.collection-empty > svg { color: var(--primary); }
+.collection-empty p { margin: .5rem 0 1rem; }
+.collection-overlay { position: fixed; inset: 0; display: grid; place-items: center; padding: 1rem; background: #351b2480; backdrop-filter: blur(4px); z-index: 2000; }
+.collection-dialog { width: min(100%, 480px); padding: 1.25rem; }
+.collection-dialog textarea { margin-top: 1rem; width: 100%; min-height: 160px; padding: .75rem; border: 1px solid var(--border); border-radius: 8px; color: var(--text-main); background: #f5eee5; resize: vertical; }
+.collection-dialog-actions { justify-content: flex-end; margin-top: .75rem; }
+.collection-dialog-actions button, .collection-empty button { padding: .5rem .8rem; border-radius: 7px; }
+.collection-dialog-actions button:last-child { background: var(--primary); color: white; }

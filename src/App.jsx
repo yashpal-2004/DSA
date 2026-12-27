@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { collection, getDocs, getDoc, doc, updateDoc, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 import { initialTopics } from './data/initialData';
 import { babbarTopics } from './data/babbarData';
 import { leet160Topics } from './data/leet160Data';
-import Sidebar from './components/Sidebar';
-import Dashboard from './components/Dashboard';
+import Navbar from './components/Navbar';
+import './components/Workspace.css';
 import GFGSheet from './components/GFGSheet';
 import TopicDetail from './components/TopicDetail';
 import BookmarkPage from './components/BookmarkPage';
@@ -18,17 +19,60 @@ import CommandPalette from './components/CommandPalette';
 import LeetCodeSheet from './components/LeetCodeSheet';
 import Hot150Sheet from './components/Hot150Sheet';
 import TargetWidget from './components/TargetWidget';
+import StudyLoader from './components/StudyLoader';
+import { NoteSuggestionsProvider } from './components/NoteSuggestions';
 import StudyPlan from './components/StudyPlan';
 import A2ZDsaSheet from './components/A2ZDsaSheet';
+import './components/Interface.css';
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    if (pathname === '/' && hash === '#analytics') {
+      navigate('/', { replace: true });
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+      else window.scrollTo(0, 0);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, hash, navigate]);
 
   return null;
+}
+
+function GlobalTargetWidget({ topics }) {
+  const { pathname } = useLocation();
+  const [targetSlot, setTargetSlot] = useState(null);
+
+  useLayoutEffect(() => {
+    if (pathname === '/') {
+      setTargetSlot(null);
+      return;
+    }
+
+    const header = document.querySelector('.study-workspace .container > header');
+    if (!header) {
+      setTargetSlot(null);
+      return;
+    }
+    const slot = document.createElement('div');
+    slot.className = 'workspace-target-slot';
+    header.appendChild(slot);
+    setTargetSlot(slot);
+    return () => slot.remove();
+  }, [pathname]);
+
+  return targetSlot ? createPortal(
+    <>
+      <div className="workspace-target-label">Study target</div>
+      <TargetWidget topics={topics} inline />
+    </>,
+    targetSlot
+  ) : null;
 }
 
 function App() {
@@ -37,7 +81,6 @@ function App() {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchMode, setSearchMode] = useState('id'); // 'id' or 'title'
   const [zoomLevel, setZoomLevel] = useState(100);
-
   // Combined Initial Data
   const ALL_INITIAL_TOPICS = [...initialTopics, ...babbarTopics, ...leet160Topics];
 
@@ -237,7 +280,7 @@ function App() {
         if (topic.id === topicId) {
           const exists = topic.questions.some(q => String(q.id) === String(question.id));
           if (exists) return topic;
-          
+
           const newQuestion = {
             id: String(question.id),
             title: question.title,
@@ -248,7 +291,7 @@ function App() {
             comment: "",
             bookmarked: false
           };
-          
+
           const newQ = [...topic.questions, newQuestion];
           updatedQuestions = newQ;
           return { ...topic, questions: newQ };
@@ -320,30 +363,24 @@ function App() {
   };
 
   if (loading) {
-    return (
-      <div className="loader-container">
-        <div className="loader"></div>
-        <p style={{ marginTop: '2rem', fontWeight: 700, color: 'var(--text-muted)', fontSize: '1.2rem', letterSpacing: '-0.02em' }}>
-          Syncing your progress...
-        </p>
-      </div>
-    );
+    return <StudyLoader message="Syncing your study progress" />;
   }
 
   return (
     <Router>
       <ErrorBoundary>
         <ScrollToTop />
-        <div className="app-main-wrapper" style={{ 
-          display: 'flex', 
+        <div className="app-main-wrapper" style={{
+          display: 'flex',
+          flexDirection: 'column',
           minHeight: `calc(100vh / ${zoomLevel / 100})`,
-          width: `calc(100vw / ${zoomLevel / 100})`,
-          background: 'var(--bg-dark)', 
+          width: 'auto',
+          minWidth: 0,
+          background: 'transparent',
           color: 'var(--text-main)',
-          zoom: `${zoomLevel}%`,
-          overflowX: 'hidden'
+          zoom: `${zoomLevel}%`
         }}>
-          <Sidebar zoomLevel={zoomLevel} setZoomLevel={(level) => {
+          <Navbar zoomLevel={zoomLevel} setZoomLevel={(level) => {
             setZoomLevel(level);
             saveZoom(level);
           }} />
@@ -353,18 +390,19 @@ function App() {
             searchMode={searchMode}
             setSearchMode={setSearchMode}
           />
-          <main style={{ 
+          <main className="study-workspace" style={{
             flex: 1,
-            marginLeft: '280px',
+            width: '100%',
             position: 'relative',
             padding: '1rem',
             minHeight: '100%',
             minWidth: 0
           }}>
-            <TargetWidget topics={topics} />
+            <NoteSuggestionsProvider topics={topics}>
+            <GlobalTargetWidget topics={topics} />
             <Routes>
               <Route path="/" element={<HomePage topics={topics.filter(t => !t.id.startsWith('babbar') && t.id !== 'leetcode-top-150-plus')} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} />} />
-              <Route path="/dashboard" element={<ErrorBoundary><Dashboard topics={topics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
+              <Route path="/dashboard" element={<Navigate to="/" replace />} />
               <Route path="/gfg" element={<ErrorBoundary><GFGSheet topics={topics.filter(t => t.id.startsWith('babbar'))} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
               <Route path="/topic/:id" element={<ErrorBoundary><TopicDetail topics={topics} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
               <Route path="/gfg/topic/:id" element={<ErrorBoundary><TopicDetail topics={topics} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} isGfgOrigin={true} /></ErrorBoundary>} />
@@ -376,6 +414,7 @@ function App() {
               <Route path="/hot150" element={<ErrorBoundary><Hot150Sheet topics={topics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} onAddQuestion={handleAddQuestion} /></ErrorBoundary>} />
               <Route path="/a2z-dsa" element={<ErrorBoundary><A2ZDsaSheet /></ErrorBoundary>} />
             </Routes>
+            </NoteSuggestionsProvider>
           </main>
         </div>
       </ErrorBoundary>

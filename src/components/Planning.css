@@ -1,0 +1,32 @@
+.planning-page > header { margin-bottom: 1.25rem !important; }
+.planning-eyebrow { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--primary); font-weight: 700; }
+.planning-page > header p { color: var(--text-muted) !important; }
+.planning-page > header .planning-eyebrow { color: #e8cba8; margin-bottom: .3rem; }
+.planning-next { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-left: 3px solid var(--primary); border-radius: 12px; background: var(--bg-card); }
+.planning-next strong, .planning-summary strong { font-size: 1.3rem; }
+.planning-next button, .planning-card button { display: inline-flex; align-items: center; gap: .4rem; border: 0; background: var(--primary); color: white; border-radius: 7px; padding: .5rem .8rem; font-weight: 600; cursor: pointer; }
+.planning-phase { margin-top: 1.75rem; }
+.planning-phase-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; margin: 1.5rem 0 .75rem; }
+.planning-phase-heading h2 { font-size: 1.45rem; color: var(--text-main); }
+.planning-phase-heading span, .planning-card p, .planning-month-toggle > span:nth-child(2), .planning-week span { color: var(--text-muted); font-size: .85rem; }
+.planning-grid, .planning-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: .8rem; }
+.planning-card, .planning-month { border: 1px solid var(--border); background: var(--bg-card); border-radius: 12px; box-shadow: 0 2px 8px rgba(65, 26, 38, .05); }
+.planning-card { padding: 1rem; }
+.planning-card h3 { font-size: 1.1rem; margin: .45rem 0 .2rem; }
+.planning-card p { line-height: 1.5; }
+.planning-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #f3e5e4; color: var(--primary); }
+.planning-icon svg { width: 18px; height: 18px; }
+.planning-progress { display: flex; justify-content: space-between; gap: .5rem; font-size: .85rem; color: var(--text-muted); margin: .75rem 0 .3rem; }
+.planning-progress strong { color: var(--primary); }
+.planning-track { height: 5px; border-radius: 99px; overflow: hidden; background: #e9dcd5; }
+.planning-track span { display: block; height: 100%; background: var(--primary); border-radius: inherit; }
+.planning-card button { margin-top: .8rem; background: #f3e5e4; color: var(--primary); }
+.planning-card button:disabled { opacity: .5; cursor: default; }
+.planning-summary { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+.planning-overall { margin-top: .8rem; }
+.planning-months { display: grid; gap: .55rem; }
+.planning-month-toggle { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: left; background: transparent; border: 0; padding: .9rem 1rem; cursor: pointer; color: var(--text-main); }
+.planning-month-toggle > span:first-child { flex: 1; }
+.planning-month-toggle small { margin-left: .5rem; color: var(--primary); background: #f3e5e4; padding: .15rem .4rem; border-radius: 5px; }
+.planning-weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: .6rem; padding: .75rem 1rem 1rem; border-top: 1px solid var(--border); }
+.planning-week { display: flex; flex-direction: column; padding: .6rem; background: #f5eee5; border-radius: 8px; }

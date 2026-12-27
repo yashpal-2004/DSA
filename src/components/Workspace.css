@@ -1,0 +1,177 @@
+/* Shared surfaces for the study pages */
+.study-workspace .container:not(.home-page) {
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 3vw, 3rem);
+}
+.study-workspace .container:not(.home-page) > header:has(.section-title) {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(1.4rem, 3vw, 2.6rem);
+    border: 1px solid #986677;
+    border-radius: 1.5rem;
+    background: radial-gradient(ellipse at 100% 0%, #864456, transparent 48%),
+                linear-gradient(115deg, #401423, #632439);
+    box-shadow: 0 8px 24px rgba(73, 29, 43, 0.15);
+}
+.study-workspace .container:not(.home-page) > header:has(.section-title)::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    width: 23rem;
+    height: 23rem;
+    top: -17rem;
+    right: -3rem;
+    border: 1px solid rgba(235, 194, 145, 0.3);
+    box-shadow: 0 0 0 1.4rem rgba(235, 194, 145, 0.04), 0 0 0 2.8rem rgba(235, 194, 145, 0.04);
+    border-radius: 50%;
+}
+.study-workspace .container:not(.home-page) > header:has(.section-title) .section-title {
+    color: #fff3e5 !important;
+    font-family: var(--heading-font);
+    font-weight: 600;
+    font-size: clamp(2.4rem, 4.5vw, 4rem) !important;
+    line-height: 1.05;
+    margin-bottom: 0.45rem !important;
+}
+.study-workspace .container:not(.home-page) > header:has(.section-title) p {
+    color: #e5cec5 !important;
+}
+.study-workspace .glass-card:not(.home-topic-list):not(.target-widget-inline .glass-card) {
+    background: linear-gradient(115deg, rgba(255, 250, 243, 0.92), rgba(247, 232, 220, 0.8) 64%, rgba(255, 247, 237, 0.86) 64%);
+    border-color: rgba(177, 135, 119, 0.43);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 6px 20px rgba(80, 36, 39, 0.09);
+}
+.study-workspace .glass-card[style*="background: var(--bg-card)"]:not(.target-widget-inline .glass-card) {
+    background: linear-gradient(115deg, rgba(255, 250, 243, 0.92), rgba(247, 232, 220, 0.8) 64%, rgba(255, 247, 237, 0.86) 64%) !important;
+}
+.study-workspace .glass-card[style*="cursor: pointer"],
+.study-workspace .roadmap-step .glass-card {
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.study-workspace .glass-card[style*="cursor: pointer"]:hover,
+.study-workspace .roadmap-step .glass-card:hover {
+    transform: translateY(-2px);
+    border-color: #ac8252;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 24px rgba(80, 36, 39, 0.15);
+}
+.study-workspace .premium-table th {
+    background: rgba(112, 40, 59, 0.09);
+    color: var(--primary);
+    font-size: 0.72rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+.study-workspace .premium-table td {
+    border-bottom-color: rgba(177, 135, 119, 0.25);
+}
+.study-workspace .premium-table tr:hover td { background: rgba(112, 40, 59, 0.055); }
+.study-workspace .badge { border-radius: 99px; }
+.study-workspace .btn-primary {
+    background: linear-gradient(110deg, #50182a, #79354a);
+    box-shadow: 0 4px 12px rgba(80, 24, 42, 0.2);
+}
+@media (max-width: 850px) {
+    .dashboard-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-rows: auto !important;
+    }
+    .dashboard-stats-grid > .glass-card {
+        grid-column: span 2 !important;
+        grid-row: auto !important;
+        min-height: 180px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .study-workspace .glass-card { transition: none; }
+    .study-workspace .roadmap-step .glass-card:hover { transform: none; }
+}
+
+.study-workspace .container:not(.home-page) > header:has(.section-title) > div[style*="min-width"] {
+    min-width: min(100%, 350px) !important;
+}
+.study-workspace .container:not(.home-page) > header:has(.section-title) span[style*="color: var(--text-muted)"] {
+    color: #e5cec5 !important;
+}
+@media (max-width: 700px) {
+    .study-workspace .container:not(.home-page) > header:has(.section-title) {
+        gap: 1rem !important;
+        margin-bottom: 1.5rem !important;
+    }
+    .study-workspace .container:not(.home-page) > header:has(.section-title) > div {
+        max-width: 100%;
+        min-width: 0;
+    }
+    .study-workspace .container:not(.home-page) > header .glass-card {
+        flex-wrap: wrap;
+        gap: 0.8rem !important;
+        padding: 0.9rem !important;
+    }
+    .study-workspace .premium-table,
+    .study-workspace .premium-table tbody,
+    .study-workspace .premium-table tr,
+    .study-workspace .premium-table td {
+        display: block;
+        width: auto;
+    }
+    .study-workspace .premium-table thead { display: none; }
+    .study-workspace .premium-table tr {
+        padding: 0.8rem;
+        border-bottom: 1px solid var(--border);
+    }
+    .study-workspace .premium-table td {
+        text-align: left !important;
+        padding: 0.35rem 0.5rem;
+        border: 0;
+    }
+}
+
+/* Keep the study target inside each page header */
+.study-workspace .container:not(.home-page) > header:has(.workspace-target-slot) {
+    min-height: 13rem;
+    padding-right: calc(280px + clamp(2rem, 5vw, 5rem));
+}
+.workspace-target-slot {
+    position: absolute;
+    top: 50%;
+    right: clamp(1rem, 3vw, 3rem);
+    transform: translateY(-50%);
+    width: 280px;
+    padding: 0.8rem;
+    border: 1px solid rgba(235, 201, 164, 0.4);
+    border-radius: 1.15rem;
+    background: linear-gradient(105deg, rgba(38, 8, 19, 0.36), rgba(82, 31, 48, 0.28) 60%, rgba(255, 232, 210, 0.15) 60%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+.workspace-target-label {
+    margin-bottom: 0.5rem;
+    color: #f1cc9a;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.workspace-target-slot .target-widget-inline .glass-card {
+    width: 100% !important;
+    background: #fff5e8 !important;
+    color: var(--text-main);
+    border: 1px solid #e0c8ad !important;
+    border-radius: 0.8rem;
+}
+@media (max-width: 800px) {
+    .study-workspace .container:not(.home-page) > header:has(.workspace-target-slot) {
+        min-height: 0;
+        padding-right: clamp(1.4rem, 3vw, 2.6rem);
+    }
+    .workspace-target-slot {
+        position: static;
+        transform: none;
+        width: min(100%, 280px);
+        margin-top: 1rem;
+        text-align: left;
+    }
+}

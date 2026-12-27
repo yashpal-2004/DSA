@@ -1,11 +1,12 @@
+import { STUDY_TARGET_DATE, STUDY_TARGET_LABEL } from '../data/studyTarget';
 import React, { useMemo, useState, useEffect } from 'react';
 import { Target, Clock } from 'lucide-react';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore, doc, onSnapshot } from 'firebase/firestore';
 import { videosData } from '../data/a2zData';
 
-const TargetWidget = ({ topics }) => {
-    const targetDate = new Date('2026-12-31T23:59:59');
+const TargetWidget = ({ topics, inline = false }) => {
+    const targetDate = STUDY_TARGET_DATE;
     const [a2zCompleted, setA2zCompleted] = useState({});
 
     // Firebase real-time subscription for A2Z DSA sheet progress
@@ -95,9 +96,9 @@ const TargetWidget = ({ topics }) => {
     }, [topics, a2zCompleted]);
 
     return (
-        <div style={{
+        <div className={inline ? 'target-widget-inline' : undefined} style={inline ? {} : {
             position: 'fixed',
-            top: '1.5rem',
+            top: '5rem',
             right: '2rem',
             zIndex: 1000,
             pointerEvents: 'none'
@@ -125,11 +126,11 @@ const TargetWidget = ({ topics }) => {
                     color: 'var(--text-muted)',
                     textTransform: 'uppercase',
                     letterSpacing: '0.05em',
-                    borderBottom: '1px solid #f1f5f9',
+                    borderBottom: '1px solid #eee3d8',
                     paddingBottom: '0.25rem'
                 }}>
                     <Target size={10} color="var(--primary)" />
-                    <span>Target:- 31st Dec 2026</span>
+                    <span>Target:- {STUDY_TARGET_LABEL}</span>
                 </div>
 
                 {/* Grid Layout to align rate and counts */}
@@ -156,7 +157,7 @@ const TargetWidget = ({ topics }) => {
                     </div>
 
                     {/* Middle Column: Vertical Divider */}
-                    <div style={{ width: '1px', alignSelf: 'stretch', background: '#e2e8f0' }}></div>
+                    <div style={{ width: '1px', alignSelf: 'stretch', background: '#dfcfc0' }}></div>
 
                     {/* Right Column: Remaining Counts */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', alignItems: 'center' }}>

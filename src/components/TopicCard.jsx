@@ -48,7 +48,7 @@ const TopicCard = ({ topic, customPath }) => {
                 minHeight: '260px',
                 position: 'relative',
                 overflow: 'hidden',
-                background: 'white'
+                background: 'var(--bg-card)'
             }}
         >
             <div style={{
@@ -76,14 +76,14 @@ const TopicCard = ({ topic, customPath }) => {
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Progress</span>
                     <span style={{ fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 800 }}>{progress}%</span>
                 </div>
-                <div style={{ height: '8px', background: '#f1f5f9', borderRadius: '4px', overflow: 'hidden', border: '1px solid #f1f5f9' }}>
+                <div style={{ height: '8px', background: '#eee3d8', borderRadius: '4px', overflow: 'hidden', border: '1px solid #eee3d8' }}>
                     <motion.div
                         initial={{ width: 0 }}
                         animate={{ width: `${progress}%` }}
                         transition={{ duration: 1, ease: "easeOut" }}
                         style={{
                             height: '100%',
-                            background: 'linear-gradient(90deg, #3b82f6, #60a5fa)',
+                            background: 'linear-gradient(90deg, #70283b, #9c5362)',
                             borderRadius: '4px'
                         }}
                     ></motion.div>
@@ -96,9 +96,9 @@ const TopicCard = ({ topic, customPath }) => {
                         { label: 'M', color: '#f59e0b', ...medium },
                         { label: 'H', color: '#ef4444', ...hard }
                     ].map(d => (
-                        <div key={d.label} style={{ flex: 1, background: '#f8fafc', padding: '6px', borderRadius: '8px', border: '1px solid #f1f5f9', textAlign: 'center' }}>
+                        <div key={d.label} style={{ flex: 1, background: '#f5eee5', padding: '6px', borderRadius: '8px', border: '1px solid #eee3d8', textAlign: 'center' }}>
                             <div style={{ fontSize: '0.65rem', fontWeight: 900, color: d.color, marginBottom: '2px' }}>{d.label}</div>
-                            <div style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-main)' }}>{d.solved}<span style={{ color: '#cbd5e1', fontWeight: 500 }}>/{d.total}</span></div>
+                            <div style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--text-main)' }}>{d.solved}<span style={{ color: '#cbb8aa', fontWeight: 500 }}>/{d.total}</span></div>
                         </div>
                     ))}
                 </div>
@@ -118,14 +118,14 @@ const TopicCard = ({ topic, customPath }) => {
                         <span>{solvedCount}/{totalCount} TOTAL</span>
                     </div>
                     <div style={{
-                        background: '#f8fafc',
+                        background: '#f5eee5',
                         width: '32px',
                         height: '32px',
                         borderRadius: '8px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        border: '1px solid #e2e8f0',
+                        border: '1px solid #dfcfc0',
                         color: 'var(--primary)'
                     }}>
                         <ArrowRight size={18} />

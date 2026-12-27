@@ -1,3 +1,4 @@
+import NoteEditor, { NoteContent } from './NoteEditor';
 import React, { useState } from 'react';
 import TopicCard from './TopicCard';
 import { Target, Trophy, Clock, Search, BookOpen, ExternalLink, CheckCircle, Bookmark, MessageCircle, MessageSquare, X, Send } from 'lucide-react';
@@ -80,15 +81,15 @@ const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBook
                     <div className="glass-card" style={{ padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '2.5rem' }}>
                         <div style={{ textAlign: 'center' }}>
                             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--text-main)' }}>{totalQuestions}</div>
-                            <div style={{ fontSize: '0.65rem', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>Total</div>
+                            <div style={{ fontSize: '0.65rem', color: '#725b61', fontWeight: 800, textTransform: 'uppercase' }}>Total</div>
                         </div>
                         <div style={{ textAlign: 'center' }}>
                             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#10b981' }}>{totalSolved}</div>
-                            <div style={{ fontSize: '0.65rem', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>Solved</div>
+                            <div style={{ fontSize: '0.65rem', color: '#725b61', fontWeight: 800, textTransform: 'uppercase' }}>Solved</div>
                         </div>
                         <div style={{ textAlign: 'center' }}>
                             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--primary)' }}>{overallProgress}%</div>
-                            <div style={{ fontSize: '0.65rem', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>Progress</div>
+                            <div style={{ fontSize: '0.65rem', color: '#725b61', fontWeight: 800, textTransform: 'uppercase' }}>Progress</div>
                         </div>
                     </div>
 
@@ -100,7 +101,7 @@ const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBook
                         ].map(d => (
                             <div key={d.label} className="glass-card" style={{ flex: 1, padding: '0.75rem', textAlign: 'center', borderBottom: `3px solid ${d.color}` }}>
                                 <div style={{ fontSize: '0.65rem', fontWeight: 900, color: d.color, textTransform: 'uppercase', marginBottom: '2px' }}>{d.label}</div>
-                                <div style={{ fontSize: '1.1rem', fontWeight: 900, color: 'var(--text-main)' }}>{d.solved}<span style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: 600 }}>/{d.total}</span></div>
+                                <div style={{ fontSize: '1.1rem', fontWeight: 900, color: 'var(--text-main)' }}>{d.solved}<span style={{ fontSize: '0.75rem', color: '#cbb8aa', fontWeight: 600 }}>/{d.total}</span></div>
                             </div>
                         ))}
                     </div>
@@ -110,7 +111,7 @@ const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBook
             <div style={{ marginBottom: '3rem' }}>
                 {isSearching ? (
                     matchedQuestions.length === 0 ? (
-                        <div className="glass-card" style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
+                        <div className="glass-card" style={{ padding: '3rem', textAlign: 'center', color: '#987e79' }}>
                             <Search size={40} style={{ marginBottom: '1rem', opacity: 0.2 }} />
                             <p style={{ fontWeight: 600 }}>No results found for <strong>"{activeSearch}"</strong></p>
                         </div>
@@ -130,11 +131,11 @@ const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBook
                                     gap: '1rem',
                                     cursor: 'pointer',
                                     background: q.solved ? '#f0fdf4' : 'white',
-                                    border: q.solved ? '2px solid #10b981' : '1px solid #f1f5f9'
+                                    border: q.solved ? '2px solid #10b981' : '1px solid #eee3d8'
                                 }}
                             >
                                 <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '1rem' }} onClick={() => navigate(`/gfg/topic/${q.topicId}`)}>
-                                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#94a3b8', minWidth: '40px' }}>#{q.id}</span>
+                                    <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#987e79', minWidth: '40px' }}>#{q.id}</span>
                                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                             <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{q.title}</span>
@@ -143,7 +144,6 @@ const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBook
                                             <div style={{
                                                 padding: '0.5rem 0.75rem',
                                                 background: '#fffbeb',
-                                                borderLeft: '3px solid #f59e0b',
                                                 borderRadius: '6px',
                                                 fontSize: '0.8rem',
                                                 color: '#92400e',
@@ -152,35 +152,35 @@ const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBook
                                                 border: '1px solid #fef3c7',
                                                 borderLeft: '3px solid #f59e0b',
                                             }}>
-                                                {q.comment}
+                                                <NoteContent text={q.comment} />
                                             </div>
                                         )}
                                     </div>
-                                    <span style={{ fontSize: '0.75rem', background: '#eff6ff', color: 'var(--primary)', padding: '3px 10px', borderRadius: '6px', fontWeight: 700 }}>{q.topicName}</span>
+                                    <span style={{ fontSize: '0.75rem', background: '#f3e5e4', color: 'var(--primary)', padding: '3px 10px', borderRadius: '6px', fontWeight: 700 }}>{q.topicName}</span>
                                     <span className={`badge badge-${q.difficulty?.toLowerCase() || 'easy'}`}>{q.difficulty}</span>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', borderRight: '1px solid #e2e8f0', paddingRight: '1.25rem' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', borderRight: '1px solid #dfcfc0', paddingRight: '1.25rem' }}>
                                         <button
                                             onClick={(e) => { e.stopPropagation(); onToggleSolved(q.topicId, q.id); }}
                                             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                                             title="Mark Solved"
                                         >
-                                            <CheckCircle size={22} color={q.solved ? '#10b981' : '#cbd5e1'} fill={q.solved ? '#10b98120' : 'none'} strokeWidth={2.5} />
+                                            <CheckCircle size={22} color={q.solved ? '#10b981' : '#cbb8aa'} fill={q.solved ? '#10b98120' : 'none'} strokeWidth={2.5} />
                                         </button>
                                         <button
                                             onClick={(e) => { e.stopPropagation(); openCommentModal(q); }}
                                             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                                             title="Add Note"
                                         >
-                                            <MessageCircle size={22} color={(q.comment?.trim()?.length > 0) ? 'var(--primary)' : '#cbd5e1'} fill={(q.comment?.trim()?.length > 0) ? 'var(--primary)20' : 'none'} strokeWidth={2.5} />
+                                            <MessageCircle size={22} color={(q.comment?.trim()?.length > 0) ? 'var(--primary)' : '#cbb8aa'} fill={(q.comment?.trim()?.length > 0) ? 'var(--primary)20' : 'none'} strokeWidth={2.5} />
                                         </button>
                                         <button
                                             onClick={(e) => { e.stopPropagation(); onToggleBookmark(q.topicId, q.id); }}
                                             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                                             title="Star Question"
                                         >
-                                            <Bookmark size={22} color={q.bookmarked ? '#f59e0b' : '#cbd5e1'} fill={q.bookmarked ? '#f59e0b' : 'none'} strokeWidth={2.5} />
+                                            <Bookmark size={22} color={q.bookmarked ? '#f59e0b' : '#cbb8aa'} fill={q.bookmarked ? '#f59e0b' : 'none'} strokeWidth={2.5} />
                                         </button>
                                     </div>
                                     <a
@@ -226,9 +226,9 @@ const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBook
                         initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         className="glass-card"
-                        style={{ width: '100%', maxWidth: '500px', padding: '2rem', background: 'white', position: 'relative', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.15)' }}
+                        style={{ width: '100%', maxWidth: '500px', padding: '2rem', background: 'var(--bg-card)', position: 'relative', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.15)' }}
                     >
-                        <button onClick={() => setActiveCommentQuestion(null)} style={{ position: 'absolute', right: '1.5rem', top: '1.5rem', background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
+                        <button onClick={() => setActiveCommentQuestion(null)} style={{ position: 'absolute', right: '1.5rem', top: '1.5rem', background: 'none', border: 'none', cursor: 'pointer', color: '#725b61' }}>
                             <X size={24} />
                         </button>
 
@@ -237,32 +237,12 @@ const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBook
                             <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>{activeCommentQuestion.title}</h2>
                         </header>
 
-                        <textarea
-                            value={commentText}
-                            onChange={(e) => setCommentText(e.target.value)}
-                            placeholder="Write your logic, edge cases, or reminders here..."
-                            style={{
-                                width: '100%',
-                                minHeight: '180px',
-                                padding: '1.25rem',
-                                background: '#f8fafc',
-                                border: '2px solid #e2e8f0',
-                                borderRadius: '1rem',
-                                outline: 'none',
-                                color: 'var(--text-main)',
-                                fontSize: '1rem',
-                                lineHeight: '1.6',
-                                resize: 'none',
-                                boxSizing: 'border-box',
-                                transition: 'border-color 0.2s'
-                            }}
-                            autoFocus
-                        />
+                        <NoteEditor value={commentText} onChange={setCommentText} />
 
                         <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
                             <button
                                 onClick={() => setActiveCommentQuestion(null)}
-                                style={{ padding: '0.75rem 1.5rem', borderRadius: '0.75rem', border: '1px solid #e2e8f0', background: 'none', fontWeight: 700, cursor: 'pointer', color: '#64748b' }}
+                                style={{ padding: '0.75rem 1.5rem', borderRadius: '0.75rem', border: '1px solid #dfcfc0', background: 'none', fontWeight: 700, cursor: 'pointer', color: '#725b61' }}
                             >
                                 Cancel
                             </button>

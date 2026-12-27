@@ -225,7 +225,7 @@ const ActivityTracker = ({ topics }) => {
 
     const pieProgressData = [
         { name: 'Solved', value: stats.solved, color: '#f59e0b' },
-        { name: 'Remaining', value: Math.max(0, stats.total - stats.solved), color: '#e2e8f0' }
+        { name: 'Remaining', value: Math.max(0, stats.total - stats.solved), color: '#dfcfc0' }
     ];
 
     return (
@@ -245,7 +245,7 @@ const ActivityTracker = ({ topics }) => {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
                 {/* Solved Summary Card */}
-                <div className="glass-card" style={{ padding: '2rem', display: 'flex', alignItems: 'center', gap: '4rem', background: 'white', justifyContent: 'center' }}>
+                <div className="glass-card" style={{ padding: '2rem', display: 'flex', alignItems: 'center', gap: '4rem', background: 'var(--bg-card)', justifyContent: 'center' }}>
                     <div style={{ width: '220px', height: '160px', position: 'relative' }}>
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
@@ -282,7 +282,7 @@ const ActivityTracker = ({ topics }) => {
             </div>
 
             {/* Heatmap Card */}
-            <div className="glass-card" style={{ padding: '1.5rem', marginBottom: '3rem', background: 'white', overflowX: 'auto' }}>
+            <div className="glass-card" style={{ padding: '1.5rem', marginBottom: '3rem', background: 'var(--bg-card)', overflowX: 'auto' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', minWidth: '600px' }}>
                     <div style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--text-main)' }}>{activityStats.totalSubmissions} <span style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.9rem' }}>submissions in the past one year</span></div>
                     <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>
@@ -326,7 +326,7 @@ const ActivityTracker = ({ topics }) => {
 };
 
 const DifficultyRow = ({ label, solved, total, color }) => (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.8rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.8rem', background: '#f5eee5', borderRadius: '8px', border: '1px solid #eee3d8' }}>
         <span style={{ fontSize: '0.8rem', fontWeight: 700, color: color }}>{label}</span>
         <div style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-main)' }}>{solved}<span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>/{total}</span></div>
     </div>
@@ -502,7 +502,7 @@ const TimelineDay = ({ day, idx }) => (
             width: '16px',
             height: '16px',
             borderRadius: '50%',
-            background: 'white',
+            background: 'var(--bg-card)',
             border: `3px solid ${idx === 0 ? 'var(--primary)' : 'var(--border)'}`,
             zIndex: 1,
             boxShadow: idx === 0 ? '0 0 15px rgba(59, 130, 246, 0.2)' : 'none'
@@ -522,10 +522,10 @@ const TimelineDay = ({ day, idx }) => (
                         key={`${q.id}-${i}`}
                         whileHover={{ x: 5 }}
                         className="glass-card"
-                        style={{ padding: '1rem 1.25rem', borderLeft: '4px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', background: 'white' }}
+                        style={{ padding: '1rem 1.25rem', borderLeft: '4px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', background: 'var(--bg-card)' }}
                     >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
-                            <div style={{ padding: '6px', background: '#eff6ff', borderRadius: '8px', color: 'var(--primary)', flexShrink: 0 }}>
+                            <div style={{ padding: '6px', background: '#f3e5e4', borderRadius: '8px', color: 'var(--primary)', flexShrink: 0 }}>
                                 <CheckCircle2 size={16} />
                             </div>
                             <div style={{ minWidth: 0 }}>

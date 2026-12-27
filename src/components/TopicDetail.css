@@ -1,0 +1,44 @@
+.topic-header-content { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.topic-back, .topic-solve, .topic-actions button { display: grid; place-items: center; flex-shrink: 0; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-card); color: var(--primary); cursor: pointer; }
+.topic-back { width: 36px; height: 36px; }
+.topic-heading { flex: 1; min-width: 0; max-width: 600px; }
+.topic-eyebrow { color: #e8cba8; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+.topic-progress-label { display: flex; justify-content: space-between; gap: 1rem; color: #e6cfc7; font-size: .85rem; margin-top: .35rem; }
+.topic-progress-label strong { color: #f1cc9a; }
+.topic-progress-track { height: 5px; margin-top: .4rem; border-radius: 99px; overflow: hidden; background: #ffffff30; }
+.topic-progress-track span { display: block; height: 100%; border-radius: inherit; background: #e8c18b; }
+.topic-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1rem 0 1.5rem; padding: .8rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); }
+.topic-search { display: flex; align-items: center; gap: .55rem; flex: 1 1 250px; min-width: 0; padding: .3rem .6rem .3rem .3rem; border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted); background: #f8f1e9; }
+.topic-mode { display: flex; gap: .15rem; }
+.topic-mode button, .topic-reset { border: 0; border-radius: 6px; padding: .4rem .6rem; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer; }
+.topic-mode button[aria-pressed="true"] { background: var(--primary); color: white; }
+.topic-search input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text-main); font-size: .9rem; }
+.topic-filters select { padding: .6rem .75rem; border: 1px solid var(--border); background: #f8f1e9; color: var(--text-main); border-radius: 8px; font-size: .85rem; cursor: pointer; }
+.topic-reset:hover, .topic-actions button:hover { background: #f3e5e4; color: var(--primary); }
+.topic-list-heading { display: flex; align-items: baseline; justify-content: space-between; margin: .5rem 0 .7rem; }
+.topic-list-heading h2 { font-size: 1.5rem; }
+.topic-list-heading span { color: var(--text-muted); font-size: .85rem; }
+.topic-problems { display: grid; gap: .55rem; }
+.topic-problem { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; align-items: start; gap: .8rem; padding: .9rem 1rem; border: 1px solid var(--border); border-radius: 11px; background: var(--bg-card); }
+.topic-solve, .topic-actions button { width: 32px; height: 32px; color: var(--text-muted); }
+.topic-solve.is-solved { color: #287456; background: #e5f1e8; border-color: #c7dfcf; }
+.topic-problem-meta, .topic-date, .topic-actions { display: flex; align-items: center; gap: .45rem; }
+.topic-problem-meta, .topic-date { color: var(--text-muted); font-size: .75rem; font-weight: 600; }
+.topic-tag { background: #f3e5e4; color: var(--primary); padding: .1rem .4rem; border-radius: 5px; }
+.topic-problem h3 { font-size: 1.05rem; font-weight: 700; margin-top: .2rem; line-height: 1.4; }
+.topic-problem h3 a { color: var(--text-main); text-decoration: none; }
+.topic-problem h3 a:hover { color: var(--primary); text-decoration: underline; }
+.topic-problem h3 svg { vertical-align: middle; color: var(--text-muted); }
+.topic-note { display: flex; gap: .45rem; align-items: flex-start; margin-top: .5rem; padding: .5rem .65rem; border-radius: 6px; background: #f5eee5; border-left: 2px solid var(--gold); color: var(--text-muted); }
+.topic-note svg { flex-shrink: 0; margin-top: .15rem; }
+.topic-note p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.topic-date { margin-top: .4rem; color: #287456; }
+.topic-actions button.is-starred { color: var(--primary); background: #f3e5e4; }
+.topic-empty { padding: 2.5rem 1rem; text-align: center; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); color: var(--text-muted); }
+.topic-empty button { margin-top: .6rem; padding: .4rem .75rem; border: 1px solid var(--border); background: transparent; color: var(--primary); border-radius: 7px; cursor: pointer; }
+@media (max-width: 600px) {
+    .topic-problem { grid-template-columns: 32px minmax(0, 1fr) auto; gap: .55rem; }
+    .topic-problem > .badge { grid-column: 2; justify-self: start; }
+    .topic-actions { grid-column: 3; grid-row: 2; }
+    .topic-filters select { flex: 1 1 120px; min-width: 0; }
+}
