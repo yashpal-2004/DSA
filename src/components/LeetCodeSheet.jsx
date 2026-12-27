@@ -1,4 +1,5 @@
-import NoteEditor, { NoteContent } from './NoteEditor';
+import SheetHero from './SheetHero';
+import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useState, useMemo } from 'react';
 import { Target, Trophy, Search, BookOpen, ExternalLink, CheckCircle, Bookmark, MessageCircle, X, Send, Filter, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -74,49 +75,9 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
 
     return (
         <div className="container" style={{ paddingTop: '1.5rem', paddingBottom: '5rem' }}>
-            <header style={{ marginBottom: '3rem', display: 'flex', alignItems: 'center', gap: '3rem', flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, minWidth: '350px' }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem', background: '#ecfdf5', color: '#059669', padding: '0.5rem 1.25rem', borderRadius: '2rem', fontWeight: 800, fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1.5rem', border: '1px solid #d1fae5' }}>
-                        <Target size={16} />
-                        LeetCode Master Sheet
-                    </div>
-                    <h1 className="section-title">Ultimate Question Bank</h1>
-                    <p style={{ fontSize: '1.1rem', color: 'var(--text-muted)', lineHeight: '1.8' }}>
-                        The most comprehensive collection of LeetCode questions categorized by topics.
-                        Master these patterns to ace your technical interviews.
-                    </p>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    <div className="glass-card" style={{ padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '2.5rem' }}>
-                        <div style={{ textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--text-main)' }}>{totalQuestions}</div>
-                            <div style={{ fontSize: '0.65rem', color: '#725b61', fontWeight: 800, textTransform: 'uppercase' }}>Total</div>
-                        </div>
-                        <div style={{ textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#10b981' }}>{totalSolved}</div>
-                            <div style={{ fontSize: '0.65rem', color: '#725b61', fontWeight: 800, textTransform: 'uppercase' }}>Solved</div>
-                        </div>
-                        <div style={{ textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--primary)' }}>{overallProgress}%</div>
-                            <div style={{ fontSize: '0.65rem', color: '#725b61', fontWeight: 800, textTransform: 'uppercase' }}>Progress</div>
-                        </div>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '1rem' }}>
-                        {[
-                            { label: 'Easy', color: '#10b981', ...easy },
-                            { label: 'Medium', color: '#f59e0b', ...medium },
-                            { label: 'Hard', color: '#ef4444', ...hard }
-                        ].map(d => (
-                            <div key={d.label} className="glass-card" style={{ flex: 1, padding: '0.75rem', textAlign: 'center', borderBottom: `3px solid ${d.color}` }}>
-                                <div style={{ fontSize: '0.65rem', fontWeight: 900, color: d.color, textTransform: 'uppercase', marginBottom: '2px' }}>{d.label}</div>
-                                <div style={{ fontSize: '1.1rem', fontWeight: 900, color: 'var(--text-main)' }}>{d.solved}<span style={{ fontSize: '0.75rem', color: '#cbb8aa', fontWeight: 600 }}>/{d.total}</span></div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </header>
+            <SheetHero icon={Target} eyebrow="LeetCode Master Sheet" title="Ultimate Question Bank"
+                description="Practice LeetCode problems by topic and track your progress." total={totalQuestions} solved={totalSolved} progress={overallProgress}
+                levels={[{ label: 'Easy', ...easy }, { label: 'Medium', ...medium }, { label: 'Hard', ...hard }]} />
 
             {/* Filters Section */}
             <div style={{ marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '2rem', flexWrap: 'wrap' }}>
@@ -201,15 +162,15 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, scale: 0.98 }}
                                     transition={{ duration: 0.2, delay: Math.min(i * 0.01, 0.3) }}
-                                    className="glass-card"
+                                    className={'glass-card sheet-problem' + (q.solved ? ' is-solved' : '')}
                                     style={{
                                         padding: '1rem 1.5rem',
                                         display: 'flex',
                                         alignItems: 'center',
                                         gap: '1rem',
                                         cursor: 'pointer',
-                                        background: q.solved ? '#f0fdf4' : 'white',
-                                        border: q.solved ? '2px solid #10b981' : '1px solid #eee3d8',
+                                        
+                                        
                                         transition: 'transform 0.2s, box-shadow 0.2s'
                                     }}
                                     whileHover={{ transform: 'translateY(-2px)', boxShadow: '0 12px 24px -8px rgba(0,0,0,0.08)' }}
@@ -220,21 +181,7 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                                 <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{q.title}</span>
                                             </div>
-                                            {q.comment?.trim()?.length > 0 && (
-                                                <div style={{
-                                                    padding: '0.5rem 0.75rem',
-                                                    background: '#fffbeb',
-                                                    borderRadius: '6px',
-                                                    fontSize: '0.8rem',
-                                                    color: '#92400e',
-                                                    lineHeight: '1.4',
-                                                    fontStyle: 'italic',
-                                                    border: '1px solid #fef3c7',
-                                                    borderLeft: '3px solid #f59e0b',
-                                                }}>
-                                                    <NoteContent text={q.comment} />
-                                                </div>
-                                            )}
+                                            <NotePreview text={q.comment} />
                                         </div>
                                         <span style={{ fontSize: '0.75rem', background: '#f3e5e4', color: 'var(--primary)', padding: '3px 10px', borderRadius: '6px', fontWeight: 700 }}>{q.topicName}</span>
                                         <span className={`badge badge-${q.difficulty?.toLowerCase() || 'easy'}`}>{q.difficulty}</span>

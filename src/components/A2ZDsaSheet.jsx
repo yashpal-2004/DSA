@@ -187,51 +187,19 @@ const A2ZDsaSheet = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Sync state if user exits fullscreen manually (e.g. Esc key)
+    // Close the player with Escape and prevent the page scrolling behind it.
     useEffect(() => {
-        const handleFullscreenChange = () => {
-            const isFs = !!(document.fullscreenElement || document.webkitIsFullScreen || document.mozFullScreen || document.msFullscreenElement);
-            if (!isFs) {
-                setActiveVideo(null);
-            }
+        if (!activeVideo) return;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') setActiveVideo(null);
         };
-
-        document.addEventListener('fullscreenchange', handleFullscreenChange);
-        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-        document.addEventListener('mozfullscreenchange', handleFullscreenChange);
-        document.addEventListener('MSFullscreenChange', handleFullscreenChange);
-
+        window.addEventListener('keydown', handleKeyDown);
         return () => {
-            document.removeEventListener('fullscreenchange', handleFullscreenChange);
-            document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
-            document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
-            document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener('keydown', handleKeyDown);
         };
-    }, []);
-
-    // Request native fullscreen when activeVideo is set
-    useEffect(() => {
-        if (activeVideo) {
-            const enterFullscreen = () => {
-                const element = document.getElementById('a2z-fullscreen-player-root');
-                if (element) {
-                    if (element.requestFullscreen) {
-                        element.requestFullscreen().catch(err => console.log("Fullscreen failed:", err));
-                    } else if (element.webkitRequestFullscreen) {
-                        element.webkitRequestFullscreen();
-                    } else if (element.msRequestFullscreen) {
-                        element.msRequestFullscreen();
-                    }
-                }
-            };
-            const timer = setTimeout(enterFullscreen, 80);
-            return () => clearTimeout(timer);
-        } else {
-            const isFs = !!(document.fullscreenElement || document.webkitIsFullScreen || document.mozFullScreen || document.msFullscreenElement);
-            if (isFs && document.exitFullscreen) {
-                document.exitFullscreen().catch(err => console.log("Exit fullscreen failed:", err));
-            }
-        }
     }, [activeVideo]);
 
     // Fetch progress from Firebase
@@ -1328,6 +1296,39 @@ const A2ZDsaSheet = () => {
                 </>
             )}
 
+            {activeVideo && createPortal(
+                <div
+                    onClick={() => setActiveVideo(null)}
+                    style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(25, 12, 19, 0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}
+                >
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={activeVideo.title}
+                        onClick={(event) => event.stopPropagation()}
+                        style={{ width: 'min(960px, 100%)', maxHeight: '95vh', overflow: 'auto', borderRadius: '16px', background: 'var(--bg-card, #f8f3ed)', color: 'var(--text-main, #34212a)', boxShadow: '0 24px 80px rgba(0,0,0,.35)' }}
+                    >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '14px 18px' }}>
+                            <strong>{activeVideo.title}</strong>
+                            <button type="button" autoFocus onClick={() => setActiveVideo(null)} aria-label="Close video" style={{ border: 0, background: 'transparent', color: 'inherit', cursor: 'pointer', display: 'flex' }}><X size={22} /></button>
+                        </div>
+                        <iframe
+                            src={`https://www.youtube.com/embed/${encodeURIComponent(activeVideo.id)}?autoplay=1&rel=0`}
+                            title={activeVideo.title}
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            referrerPolicy="strict-origin-when-cross-origin"
+                            allowFullScreen
+                            style={{ display: 'block', width: '100%', aspectRatio: '16 / 9', border: 0, background: '#000' }}
+                        />
+                        <div style={{ padding: '12px 18px', fontSize: '0.85rem' }}>
+                            <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(activeVideo.id)}`} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                Open on YouTube <ExternalLink size={14} />
+                            </a>
+                        </div>
+                    </section>
+                </div>,
+                document.body
+            )}
         </div>
     );
 };

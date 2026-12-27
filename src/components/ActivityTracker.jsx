@@ -1,6 +1,8 @@
+import SheetHero from './SheetHero';
+import './ActivityTracker.css';
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, CheckCircle2, Flame, History, Award, Info, Hash, ChevronRight, Zap } from 'lucide-react';
+import { Calendar, CheckCircle2, Flame, History, Award, Info, Hash, ChevronRight, ChevronLeft, Zap } from 'lucide-react';
 import {
     PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip
 } from 'recharts';
@@ -25,7 +27,22 @@ const getLiteralDateStr = (dateInput) => {
     return `${year}-${month}-${day}`;
 };
 
+const levels = ['Easy', 'Medium', 'Hard'];
+const levelColors = { Easy: '#589873', Medium: '#c78a36', Hard: '#bf6264' };
+function countLevels(questions) {
+    const counts = { Easy: 0, Medium: 0, Hard: 0 };
+    questions.forEach(q => {
+        const difficulty = String(q.difficulty || '').toLowerCase();
+        const level = levels.find(name => difficulty.startsWith(name.toLowerCase()) ||
+            (name === 'Medium' && difficulty.startsWith('med')));
+        if (level) counts[level]++;
+    });
+    return counts;
+}
+
 const ActivityTracker = ({ topics }) => {
+    const currentYear = new Date().getFullYear();
+    const [selectedYear, setSelectedYear] = useState(currentYear);
     // Streak renews at 5 AM
 
 
@@ -101,25 +118,45 @@ const ActivityTracker = ({ topics }) => {
             .sort((a, b) => b.timestamp - a.timestamp);
     }, [activityFromTopics]);
 
-    // Heatmap Data (last 12 months)
-    const heatmapData = useMemo(() => {
-        const data = {};
-        const today = new Date();
-        for (let i = 0; i < 365; i++) {
-            const d = new Date();
-            d.setDate(today.getDate() - i);
-            const dateStr = getLogicalDateStr(d);
-            data[dateStr] = 0;
-        }
-
+    const monthlyActivity = useMemo(() => {
+        const months = new Map();
         dailyActivity.forEach(day => {
-            if (data[day.date] !== undefined) {
-                data[day.date] = day.questions.length;
-            }
+            const key = day.date.slice(0, 7);
+            if (!months.has(key)) months.set(key, { key, days: [], count: 0 });
+            const month = months.get(key);
+            month.days.push(day);
+            month.count += day.questions.length;
         });
-
-        return data;
+        return [...months.values()].sort((a, b) => b.key.localeCompare(a.key)).map(month => ({
+            ...month,
+            label: new Date(month.key + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
+            days: month.days.sort((a, b) => b.date.localeCompare(a.date))
+        }));
     }, [dailyActivity]);
+
+    const yearBounds = useMemo(() => {
+        const years = dailyActivity.map(day => Number(day.date.slice(0, 4))).filter(Number.isFinite);
+        return { min: Math.min(currentYear, ...years), max: Math.max(currentYear, ...years) };
+    }, [dailyActivity, currentYear]);
+    const selectedMonths = useMemo(() => monthlyActivity.filter(month =>
+        Number(month.key.slice(0, 4)) === selectedYear
+    ), [monthlyActivity, selectedYear]);
+
+    const yearBreakdown = useMemo(() => {
+        const months = Array.from({ length: 12 }, (_, index) => {
+            const month = selectedMonths.find(m => Number(m.key.slice(5)) === index + 1);
+            return countLevels(month ? month.days.flatMap(day => day.questions) : []);
+        });
+        const totals = Object.fromEntries(levels.map(level => [
+            level, months.reduce((sum, month) => sum + month[level], 0)
+        ]));
+        return { months, totals };
+    }, [selectedMonths]);
+
+    const heatmapData = useMemo(() => Object.fromEntries(
+        dailyActivity.filter(day => day.date.startsWith(String(selectedYear) + '-'))
+            .map(day => [day.date, day.questions.length])
+    ), [dailyActivity, selectedYear]);
 
     // Dynamic Stats for the 464 questions circle card
     const stats = useMemo(() => {
@@ -137,115 +174,53 @@ const ActivityTracker = ({ topics }) => {
         };
     }, [initialTopics]);
 
-    // Dynamic Activity Stats
+    // Streaks are calculated within the selected calendar year.
     const activityStats = useMemo(() => {
-        const oneYearAgo = new Date();
-        oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-        const oneYearAgoStr = oneYearAgo.toISOString().split('T')[0];
-
-        // Use dailyActivity (grouped by day) instead of flat allActivity
-        const lastYearDaily = dailyActivity.filter(day => day.date >= oneYearAgoStr);
-        
-        const totalSubmissions = lastYearDaily.reduce((acc, day) => acc + day.questions.length, 0);
-        const activeDaysCount = lastYearDaily.length;
-
-        // Create data map for all activity
-        const dataMap = {};
-        dailyActivity.forEach(day => dataMap[day.date] = day.questions.length);
-
-        const sortedDates = dailyActivity.map(day => day.date).sort();
-        if (sortedDates.length === 0) return { totalSubmissions: 0, activeDaysCount: 0, maxStreak: 0, expectedMaxStreak: 0, currentStreak: 0 };
-
-        // Calculate Real and Expected Streaks
-        let tempStreak = 0;
-        let maxStreak = 0;
-        let expectedTempStreak = 0;
-        let expectedMaxStreak = 0;
-
-        const firstDate = new Date(sortedDates[0]);
-        const dayIter = new Date(firstDate);
-        const logicalToday = getLogicalDateStr(new Date());
-
-        while (getLogicalDateStr(dayIter) <= logicalToday) {
-            const dateStr = getLogicalDateStr(dayIter);
-            const count = dataMap[dateStr] || 0;
-
-            // Check if this is a "red day" (streak interruption)
-            const p1 = getLogicalDateStr(new Date(dayIter.getTime() - 24 * 60 * 60 * 1000));
-            const n1 = getLogicalDateStr(new Date(dayIter.getTime() + 24 * 60 * 60 * 1000));
-            const isRed = count === 0 && (dataMap[p1] > 0) && (dataMap[n1] > 0);
-
-            if (count > 0) {
-                tempStreak++;
-                expectedTempStreak++;
-            } else if (isRed) {
-                tempStreak = 0;
-                expectedTempStreak++; // Include red day in expected streak
-            } else {
-                tempStreak = 0;
-                expectedTempStreak = 0;
-            }
-
-            maxStreak = Math.max(maxStreak, tempStreak);
-            expectedMaxStreak = Math.max(expectedMaxStreak, expectedTempStreak);
-            dayIter.setDate(dayIter.getDate() + 1);
+        const dates = Object.keys(heatmapData).sort();
+        const start = new Date(Date.UTC(selectedYear, 0, 1));
+        const end = new Date(Date.UTC(selectedYear + 1, 0, 1));
+        const active = date => (heatmapData[date.toISOString().slice(0, 10)] || 0) > 0;
+        const shifted = (date, days) => new Date(date.getTime() + days * 86400000);
+        let streak = 0, expected = 0, maxStreak = 0, expectedMaxStreak = 0;
+        for (let date = start; date < end; date = shifted(date, 1)) {
+            const hit = active(date);
+            const gap = !hit && date > start && shifted(date, 1) < end &&
+                active(shifted(date, -1)) && active(shifted(date, 1));
+            streak = hit ? streak + 1 : 0;
+            expected = hit || gap ? expected + 1 : 0;
+            maxStreak = Math.max(maxStreak, streak);
+            expectedMaxStreak = Math.max(expectedMaxStreak, expected);
         }
-
-        // Calculate Current Streak (Regular)
-        const activityMap = new Set(dailyActivity.map(day => day.date));
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const logicalYesterday = getLogicalDateStr(yesterday);
-        
+        const today = getLogicalDateStr(new Date());
+        const todayDate = new Date(today + 'T00:00:00Z');
+        let cursor = selectedYear === Number(today.slice(0, 4)) ? todayDate : shifted(end, -1);
+        if (cursor >= end) cursor = shifted(end, -1);
+        if (!active(cursor)) cursor = shifted(cursor, -1);
         let currentStreak = 0;
-        let checkDate = null;
-
-        if (activityMap.has(logicalToday)) {
-            checkDate = new Date();
-        } else if (activityMap.has(logicalYesterday)) {
-            checkDate = yesterday;
+        while (cursor >= start && cursor < end && active(cursor)) {
+            currentStreak++;
+            cursor = shifted(cursor, -1);
         }
-
-        if (checkDate) {
-            const iterDate = new Date(checkDate);
-            while (activityMap.has(getLogicalDateStr(iterDate))) {
-                currentStreak++;
-                iterDate.setDate(iterDate.getDate() - 1);
-            }
-        }
-
         return {
-            totalSubmissions,
-            activeDaysCount,
-            maxStreak,
-            expectedMaxStreak,
-            currentStreak
+            totalSubmissions: Object.values(heatmapData).reduce((sum, count) => sum + count, 0),
+            activeDaysCount: dates.length,
+            maxStreak, expectedMaxStreak, currentStreak
         };
-    }, [dailyActivity]);
+    }, [heatmapData, selectedYear]);
 
     const pieProgressData = [
-        { name: 'Solved', value: stats.solved, color: '#f59e0b' },
+        { name: 'Solved', value: stats.solved, color: '#884557' },
         { name: 'Remaining', value: Math.max(0, stats.total - stats.solved), color: '#dfcfc0' }
     ];
 
     return (
         <div className="container" style={{ paddingTop: '2rem', paddingBottom: '6rem' }}>
-            <header style={{ marginBottom: '3rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
-                    <div style={{ padding: '0.6rem', background: 'rgba(59, 130, 246, 0.1)', borderRadius: '12px', color: 'var(--primary)' }}>
-                        <Zap size={24} />
-                    </div>
-                    <span style={{ fontWeight: 800, fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Activity Hub</span>
-                </div>
-                <h1 className="section-title">Preparation Timeline</h1>
-                <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', maxWidth: '600px', lineHeight: '1.6' }}>
-                    Track your LeetCode journey, badges, and consistency patterns.
-                </p>
-            </header>
+            <SheetHero icon={Zap} eyebrow="Activity Hub" title="Preparation Timeline"
+                description="Track your practice history, progress, and consistency." />
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
                 {/* Solved Summary Card */}
-                <div className="glass-card" style={{ padding: '2rem', display: 'flex', alignItems: 'center', gap: '4rem', background: 'var(--bg-card)', justifyContent: 'center' }}>
+                <div className="glass-card activity-summary">
                     <div style={{ width: '220px', height: '160px', position: 'relative' }}>
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
@@ -278,14 +253,18 @@ const ActivityTracker = ({ topics }) => {
                         <DifficultyRow label="Medium" solved={stats.medium.solved} total={stats.medium.total} color="#f59e0b" />
                         <DifficultyRow label="Hard" solved={stats.hard.solved} total={stats.hard.total} color="#ef4444" />
                     </div>
+                    <YearDifficultyChart year={selectedYear} breakdown={yearBreakdown} />
                 </div>
             </div>
 
             {/* Heatmap Card */}
-            <div className="glass-card" style={{ padding: '1.5rem', marginBottom: '3rem', background: 'var(--bg-card)', overflowX: 'auto' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', minWidth: '600px' }}>
-                    <div style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--text-main)' }}>{activityStats.totalSubmissions} <span style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.9rem' }}>submissions in the past one year</span></div>
-                    <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+            <div className="glass-card activity-heatmap">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+                    <div>
+                        <div style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--text-main)' }}>{activityStats.totalSubmissions} <span style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.9rem' }}>submissions in {selectedYear}</span></div>
+                    </div>
+                    <YearControls year={selectedYear} bounds={yearBounds} onChange={setSelectedYear} />
+                    <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>
                         <span>Total active days: {activityStats.activeDaysCount}</span>
                         <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Flame size={14} fill="#f59e0b" /> Current: {activityStats.currentStreak}</span>
                         <span>Max streak: {activityStats.maxStreak}</span>
@@ -293,7 +272,7 @@ const ActivityTracker = ({ topics }) => {
                     </div>
                 </div>
                 
-                <SubmissionHeatmap data={heatmapData} />
+                <SubmissionHeatmap data={heatmapData} year={selectedYear} />
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem' }}>
                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -306,24 +285,78 @@ const ActivityTracker = ({ topics }) => {
                 </div>
             </div>
 
-            <div style={{ position: 'relative', paddingLeft: '2rem' }}>
-                <div style={{ position: 'absolute', left: '7px', top: '10px', bottom: '0', width: '2px', background: 'linear-gradient(to bottom, var(--primary), var(--bg-dark) 80%)', borderRadius: '4px' }}></div>
-
-                {dailyActivity.length === 0 ? (
+            <div className="activity-year-toolbar">
+                <div><span className="activity-year-eyebrow">Activity history</span><h2>Monthly timeline</h2></div>
+                <YearControls year={selectedYear} bounds={yearBounds} onChange={setSelectedYear} />
+            </div>
+            <div className="activity-month-grid">
+                {selectedMonths.length === 0 ? (
                     <div className="glass-card" style={{ padding: '4rem 2rem', textAlign: 'center' }}>
                         <History size={60} style={{ opacity: 0.1, marginBottom: '1.5rem' }} />
-                        <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>No Activity Yet</h3>
-                        <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>Solve your first question to start the timeline!</p>
+                        <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>No activity in {selectedYear}</h3>
+                        <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>Choose another year to view your history.</p>
                     </div>
                 ) : (
-                    dailyActivity.map((day, idx) => (
-                        <TimelineDay key={day.date} day={day} idx={idx} />
+                    selectedMonths.map((month, monthIndex) => (
+                        <section className="activity-month" key={month.key} aria-label={month.label}>
+                            <div className="activity-month-heading">
+                                <h2>{month.label}</h2>
+                                <span>{month.count} question{month.count !== 1 ? 's' : ''} solved</span>
+                            </div>
+                            <DifficultyBreakdown counts={countLevels(month.days.flatMap(day => day.questions))} />
+                            {month.days.map((day, dayIndex) => (
+                                <TimelineDay key={day.date} day={day} idx={monthIndex === 0 && dayIndex === 0 ? 0 : 1} />
+                            ))}
+                        </section>
                     ))
                 )}
             </div>
         </div>
     );
 };
+
+const DifficultyBreakdown = ({ counts }) => (
+    <div className="activity-level-breakdown">
+        {levels.map(level => <span key={level}>
+            <i style={{ background: levelColors[level] }} />{level} <strong>{counts[level]}</strong>
+        </span>)}
+    </div>
+);
+
+const YearDifficultyChart = ({ year, breakdown }) => {
+    const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const totals = breakdown.months.map(month => levels.reduce((sum, level) => sum + month[level], 0));
+    const max = Math.max(1, ...totals);
+    const total = totals.reduce((sum, count) => sum + count, 0);
+    return <section className="activity-year-chart" aria-label={`Difficulty breakdown for ${year}`}>
+        <div className="activity-year-chart-heading">
+            <div><span className="activity-year-eyebrow">Year statistics</span><h3>{total} classified solves in {year}</h3></div>
+        </div>
+        <div className="activity-chart-bars" role="img" aria-label={`Monthly easy, medium and hard solves in ${year}`}>
+            {breakdown.months.map((month, index) => <div className="activity-chart-column" key={names[index]}
+                title={`${names[index]}: ${month.Easy} easy, ${month.Medium} medium, ${month.Hard} hard`}>
+                <div className="activity-chart-bar">
+                    <div className="activity-chart-stack" style={{ height: (totals[index] / max * 100) + '%' }}>
+                        {levels.map(level => <span key={level} style={{
+                            background: levelColors[level],
+                            flex: month[level]
+                        }} />)}
+                    </div>
+                </div>
+                <span>{names[index]}</span>
+            </div>)}
+        </div>
+        <DifficultyBreakdown counts={breakdown.totals} />
+    </section>;
+};
+
+const YearControls = ({ year, bounds, onChange }) => (
+    <div className="activity-year-controls" aria-label="Select activity year">
+        <button type="button" disabled={year <= bounds.min} onClick={() => onChange(y => y - 1)} aria-label="Previous year"><ChevronLeft size={18} /></button>
+        <strong aria-live="polite">{year}</strong>
+        <button type="button" disabled={year >= bounds.max} onClick={() => onChange(y => y + 1)} aria-label="Next year"><ChevronRight size={18} /></button>
+    </div>
+);
 
 const DifficultyRow = ({ label, solved, total, color }) => (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.8rem', background: '#f5eee5', borderRadius: '8px', border: '1px solid #eee3d8' }}>
@@ -341,150 +374,34 @@ const getHeatColor = (count, isBreak) => {
     return '#216e39';
 };
 
-const SubmissionHeatmap = ({ data }) => {
-    const today = new Date();
-    const logicalToday = getLogicalDateStr(new Date());
-
-    // 1. First pass: Chronologically calculate count and isBreak for the past year
-    const daysData = {};
-    const startDate = new Date();
-    startDate.setDate(today.getDate() - (52 * 7 + today.getDay())); 
-
-    const dayIterator = new Date(startDate);
-
-    // Calculate initial streak from before the range
-    const initialPrevDate = new Date(startDate);
-    initialPrevDate.setDate(initialPrevDate.getDate() - 1);
-    let streakCount = 0;
-    const p1 = data[getLiteralDateStr(initialPrevDate)] || 0;
-    const p2Date = new Date(initialPrevDate); p2Date.setDate(p2Date.getDate() - 1);
-    const p2 = data[getLiteralDateStr(p2Date)] || 0;
-    if (p1 > 0) streakCount = (p2 > 0) ? 2 : 1;
-
-    for (let i = 0; i < 53 * 7; i++) {
-        const dateStr = getLiteralDateStr(dayIterator);
-        const count = data[dateStr] || 0;
-        
-        // Look ahead for "1-day gap" detection
-        const nextDate = new Date(dayIterator.getTime() + 24 * 60 * 60 * 1000);
-        const nextCount = data[getLiteralDateStr(nextDate)] || 0;
-        
-        const isPast = (dateStr < logicalToday);
-        const isBreak = count === 0 && streakCount >= 1 && nextCount > 0 && isPast;
-
-        daysData[dateStr] = { count, isBreak };
-
-        if (count > 0) {
-            streakCount++;
-        } else {
-            streakCount = 0;
-        }
-        dayIterator.setDate(dayIterator.getDate() + 1);
-    }
-
-    // 2. Second pass: Group days by calendar month
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const months = [];
-    const currentYear = today.getFullYear();
-    const currentMonthIndex = today.getMonth();
-
-    for (let mOffset = -12; mOffset <= 0; mOffset++) {
-        const targetDate = new Date(currentYear, currentMonthIndex + mOffset, 1);
-        const year = targetDate.getFullYear();
-        const month = targetDate.getMonth();
-        
-        const isCurrentMonth = (year === today.getFullYear() && month === today.getMonth());
-        const daysInMonth = isCurrentMonth ? today.getDate() : new Date(year, month + 1, 0).getDate();
-        
-        const days = [];
-        for (let d = 1; d <= daysInMonth; d++) {
-            const dateObj = new Date(year, month, d);
-            const dateStr = getLiteralDateStr(dateObj);
-            const dayInfo = daysData[dateStr] || { count: 0, isBreak: false };
-            days.push({
-                date: dateStr,
-                dayOfWeek: dateObj.getDay(),
-                count: dayInfo.count,
-                isBreak: dayInfo.isBreak
-            });
-        }
-
-        const weeks = [];
-        let currentWeek = Array(7).fill(null);
-
-        days.forEach(day => {
-            currentWeek[day.dayOfWeek] = day;
-            if (day.dayOfWeek === 6) {
-                weeks.push(currentWeek);
-                currentWeek = Array(7).fill(null);
-            }
-        });
-
-        if (currentWeek.some(d => d !== null)) {
-            weeks.push(currentWeek);
-        }
-
-        months.push({
-            name: monthNames[month],
-            year: year,
-            weeks: weeks
-        });
-    }
-
-    return (
-        <div style={{ overflowX: 'auto', paddingBottom: '1rem' }}>
-            <div style={{ display: 'flex', gap: '16px', minWidth: '900px' }}>
-                {/* Day labels column */}
-                <div style={{ display: 'flex', flexDirection: 'column', paddingRight: '10px', width: '25px', height: '88px', fontSize: '0.65rem', color: 'var(--text-muted)', position: 'relative', flexShrink: 0 }}>
-                    <div style={{ position: 'absolute', top: '13px' }}>Mon</div>
-                    <div style={{ position: 'absolute', top: '39px' }}>Wed</div>
-                    <div style={{ position: 'absolute', top: '65px' }}>Fri</div>
-                </div>
-
-                {/* Month grids */}
-                <div style={{ display: 'flex', gap: '16px' }}>
-                    {months.map((month) => (
-                        <div key={`${month.name}-${month.year}`} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                            {/* Grid of columns for this month */}
-                            <div style={{ display: 'flex', gap: '3px' }}>
-                                {month.weeks.map((week, wIdx) => (
-                                    <div key={wIdx} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                        {week.map((day, dIdx) => {
-                                            if (!day) {
-                                                return (
-                                                    <div 
-                                                        key={dIdx} 
-                                                        style={{ width: '10px', height: '10px', background: 'transparent' }} 
-                                                    />
-                                                );
-                                            }
-                                            return (
-                                                <div 
-                                                    key={dIdx}
-                                                    style={{ 
-                                                        width: '10px', 
-                                                        height: '10px', 
-                                                        background: getHeatColor(day.count, day.isBreak), 
-                                                        borderRadius: '2px'
-                                                    }}
-                                                    title={`${day.date}: ${day.count} submissions ${day.isBreak ? '(Streak Break)' : ''}`}
-                                                />
-                                            );
-                                        })}
-                                    </div>
-                                ))}
-                            </div>
-                            
-                            {/* Month label centered */}
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'center' }}>
-                                {month.name}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </div>
+const SubmissionHeatmap = ({ data, year }) => {
+    const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const today = getLogicalDateStr(new Date());
+    return <div className="activity-calendar-scroll" role="group" aria-label={`Calendar heatmap for ${year}`}>
+        <div className="activity-calendar">
+            {names.map((name, month) => {
+                const firstDay = new Date(year, month, 1).getDay();
+                const days = new Date(year, month + 1, 0).getDate();
+                return <div className="activity-calendar-month" key={name}>
+                    <div className="activity-calendar-cells" style={{ '--weeks': Math.ceil((firstDay + days) / 7) }}>
+                        {Array.from({ length: firstDay }, (_, i) => <span key={'blank' + i} />)}
+                        {Array.from({ length: days }, (_, i) => {
+                            const date = `${year}-${String(month + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`;
+                            const count = data[date] || 0;
+                            const prev = new Date(date + 'T12:00:00Z'); prev.setUTCDate(prev.getUTCDate() - 1);
+                            const next = new Date(date + 'T12:00:00Z'); next.setUTCDate(next.getUTCDate() + 1);
+                            const prevKey = prev.toISOString().slice(0, 10);
+                            const nextKey = next.toISOString().slice(0, 10);
+                            const isBreak = date < today && !count && data[prevKey] > 0 && data[nextKey] > 0;
+                            return <span key={date} title={`${date}: ${count} submissions`}
+                                style={{ background: getHeatColor(count, isBreak) }} />;
+                        })}
+                    </div>
+                    <span>{name}</span>
+                </div>;
+            })}
         </div>
-    );
+    </div>;
 };
 
 const TimelineDay = ({ day, idx }) => (
@@ -493,35 +410,22 @@ const TimelineDay = ({ day, idx }) => (
         whileInView={{ opacity: 1, x: 0 }}
         transition={{ delay: idx * 0.01 }}
         viewport={{ once: true }}
-        style={{ marginBottom: '3rem', position: 'relative' }}
+        className="activity-day"
     >
-        <div style={{
-            position: 'absolute',
-            left: '-23px',
-            top: '8px',
-            width: '16px',
-            height: '16px',
-            borderRadius: '50%',
-            background: 'var(--bg-card)',
-            border: `3px solid ${idx === 0 ? 'var(--primary)' : 'var(--border)'}`,
-            zIndex: 1,
-            boxShadow: idx === 0 ? '0 0 15px rgba(59, 130, 246, 0.2)' : 'none'
-        }}></div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>{day.date}</span>
+        <div className="activity-day-content">
+            <div className="activity-day-heading">
+                <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>{new Date(day.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
                 <div style={{ padding: '4px 12px', background: '#f0fdf4', color: '#10b981', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 800, border: '1px solid #dcfce7' }}>
                     {day.questions.length} Question{day.questions.length !== 1 ? 's' : ''} Solved
                 </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
+            <div className="activity-day-questions">
                 {day.questions.map((q, i) => (
                     <motion.div
                         key={`${q.id}-${i}`}
                         whileHover={{ x: 5 }}
-                        className="glass-card"
+                        className="glass-card activity-question"
                         style={{ padding: '1rem 1.25rem', borderLeft: '4px solid var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', background: 'var(--bg-card)' }}
                     >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>

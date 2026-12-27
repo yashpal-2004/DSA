@@ -1,0 +1,81 @@
+/* Translucent surfaces with a subtle split reflection. */
+:root .study-workspace :is(.analytics-card, .collection-card, .topic-problem, .planning-card, .planning-month, .home-metric),
+:root .study-workspace .glass-card:not(.home-topic-list):not(.target-widget-inline .glass-card):not(:has(.note-editor)) {
+    background: linear-gradient(115deg, rgba(255, 250, 243, .94), rgba(244, 232, 224, .88)) !important;
+    border-color: rgba(164, 119, 118, .4);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 6px 20px rgba(69, 25, 40, .09);
+}
+:root .study-workspace .analytics-card {
+    background: linear-gradient(108deg, rgba(65, 20, 37, .96) 0%, rgba(101, 42, 59, .9) 62%, rgba(139, 76, 87, .86) 62%, rgba(85, 33, 50, .94) 100%) !important;
+    border: 1px solid rgba(213, 167, 137, .55);
+    color: #fff3e5;
+}
+:root .study-workspace .analytics-card h3,
+:root .study-workspace .analytics-card .analytics-progress strong { color: #fff3e5; }
+:root .study-workspace .analytics-card :is(.analytics-progress, .analytics-last) { color: #ead2c9; }
+:root .study-workspace .analytics-card .analytics-track { background: rgba(255, 238, 219, .2); }
+:root .study-workspace .analytics-card .analytics-track span { background: linear-gradient(90deg, #c58b59, #f1ce98); }
+:root .study-workspace .analytics-card .analytics-levels div { background: rgba(255, 244, 229, .12); }
+:root .study-workspace .analytics-card :is(.level-easy, .level-medium, .level-hard) { color: #f1d4ad; }
+:root .study-workspace .analytics-card .analytics-open { color: #f1d4ad; border-color: rgba(241, 212, 173, .35); }
+:root .study-workspace :is(.analytics-card, .collection-card):hover {
+    border-color: #c69b75;
+    box-shadow: inset 0 1px 0 rgba(255, 245, 229, .3), 0 9px 24px rgba(69, 25, 40, .15);
+}
+@media (prefers-reduced-transparency: reduce) {
+    :root .study-workspace :is(.analytics-card, .collection-card, .topic-problem, .planning-card, .planning-month, .home-metric),
+    :root .study-workspace .glass-card {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
+/* Shared problem rows across the question sheets. */
+:root .study-workspace .glass-card.sheet-problem {
+    padding: .8rem 1.1rem !important;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    box-shadow: 0 2px 8px rgba(69, 25, 40, .05);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    cursor: default;
+}
+:root .study-workspace .glass-card.sheet-problem.is-solved {
+    border-color: #c9ddce;
+    box-shadow: inset 3px 0 0 #589873, 0 2px 8px rgba(69, 25, 40, .05);
+}
+:root .study-workspace .sheet-problem button:focus-visible,
+:root .study-workspace .sheet-problem a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+}
+:root .study-workspace .sheet-problem a[target="_blank"] {
+    background: var(--primary) !important;
+    box-shadow: none !important;
+}
+@media (max-width: 800px) {
+    :root .study-workspace .sheet-problem {
+        flex-wrap: wrap;
+        gap: .7rem !important;
+    }
+    :root .study-workspace .sheet-problem > div:first-child {
+        flex: 1 1 100% !important;
+        flex-wrap: wrap;
+        min-width: 0;
+        gap: .5rem !important;
+    }
+    :root .study-workspace .sheet-problem > div:first-child > div {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    :root .study-workspace .sheet-problem > div:last-child {
+        margin-left: auto;
+        gap: .7rem !important;
+    }
+    :root .study-workspace .sheet-problem > div:last-child > div {
+        gap: .7rem !important;
+        padding-right: .7rem !important;
+    }
+}

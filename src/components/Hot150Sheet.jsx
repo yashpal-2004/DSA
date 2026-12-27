@@ -1,4 +1,5 @@
-import NoteEditor, { NoteContent } from './NoteEditor';
+import SheetHero from './SheetHero';
+import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useState, useMemo } from 'react';
 import { Target, Trophy, Search, BookOpen, ExternalLink, CheckCircle, Bookmark, MessageCircle, X, Send, Filter, Check, Flame, Plus, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -93,55 +94,14 @@ const Hot150Sheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleB
 
     return (
         <div className="container" style={{ paddingTop: '1.5rem', paddingBottom: '5rem' }}>
-            <header style={{ marginBottom: '3rem', display: 'flex', alignItems: 'center', gap: '3rem', flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, minWidth: '350px' }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem', background: '#fef2f2', color: '#dc2626', padding: '0.5rem 1.25rem', borderRadius: '2rem', fontWeight: 800, fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1.5rem', border: '1px solid #fee2e2' }}>
-                        <Flame size={16} />
-                        LeetCode Top 150 Plus
-                    </div>
-                    <h1 className="section-title">New Trending Questions</h1>
-                    <p style={{ fontSize: '1.1rem', color: 'var(--text-muted)', lineHeight: '1.8' }}>
-                        The latest high-frequency questions curated for top tier companies.
-                        These questions were not in our original bank.
-                    </p>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-                    <div className="glass-card" style={{ padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '2rem' }}>
-                        <div style={{ textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--text-main)' }}>{totalQuestions}</div>
-                            <div style={{ fontSize: '0.65rem', color: '#725b61', fontWeight: 800, textTransform: 'uppercase' }}>Current Items</div>
-                        </div>
-                        <div style={{ textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#10b981' }}>{totalSolved}</div>
-                            <div style={{ fontSize: '0.65rem', color: '#725b61', fontWeight: 800, textTransform: 'uppercase' }}>Solved</div>
-                        </div>
-                    </div>
-
-                    <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => setShowManualModal(true)}
-                        style={{
-                            padding: '1rem 1.5rem',
-                            background: 'var(--primary)',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '1rem',
-                            fontWeight: 800,
-                            fontSize: '0.9rem',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.75rem',
-                            boxShadow: '0 8px 16px -4px rgba(59, 130, 246, 0.4)'
-                        }}
-                    >
-                        <Plus size={20} />
-                        Add Manually
-                    </motion.button>
-                </div>
-            </header>
+            <SheetHero icon={Flame} eyebrow="LeetCode Top 150 Plus" title="New Trending Questions"
+                description="Practice high-frequency questions curated for top technical interviews."
+                total={totalQuestions} solved={totalSolved}
+                progress={totalQuestions ? Math.round(totalSolved / totalQuestions * 100) : 0}>
+                <button type="button" className="sheet-hero-add" onClick={() => setShowManualModal(true)}>
+                    <Plus size={16} /> Add manually
+                </button>
+            </SheetHero>
 
             {/* Filters */}
             <div style={{ marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '2rem', flexWrap: 'wrap' }}>
@@ -170,14 +130,14 @@ const Hot150Sheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleB
                         key={`${q.topicId}-${q.id}`}
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="glass-card"
-                        style={{ padding: '1rem 1.5rem', display: 'flex', alignItems: 'center', gap: '1rem', background: q.solved ? '#f0fdf4' : 'white', border: q.solved ? '2px solid #10b981' : '1px solid #eee3d8' }}
+                        className={'glass-card sheet-problem' + (q.solved ? ' is-solved' : '')}
+                        style={{ padding: '1rem 1.5rem', display: 'flex', alignItems: 'center', gap: '1rem',   }}
                     >
                         <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '1rem' }}>
                             <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#987e79', minWidth: '40px' }}>#{q.id}</span>
                             <div style={{ flex: 1 }}>
                                 <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{q.title}</span>
-                                {q.comment && <div style={{ fontSize: '0.8rem', color: '#92400e', fontStyle: 'italic', marginTop: '4px' }}><NoteContent text={q.comment} /></div>}
+                                <NotePreview text={q.comment} />
                             </div>
                             <span className={`badge badge-${q.difficulty?.toLowerCase() || 'easy'}`}>{q.difficulty}</span>
                         </div>

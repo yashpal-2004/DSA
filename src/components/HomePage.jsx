@@ -1,5 +1,5 @@
 import Dashboard from './Dashboard';
-import NoteEditor, { NoteContent } from './NoteEditor';
+import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import TargetWidget from './TargetWidget';
@@ -150,21 +150,7 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                             <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{q.title}</span>
                                         </div>
-                                        {q.comment?.trim()?.length > 0 && (
-                                            <div style={{
-                                                padding: '0.5rem 0.75rem',
-                                                background: '#fffbeb',
-                                                borderRadius: '6px',
-                                                fontSize: '0.8rem',
-                                                color: '#92400e',
-                                                lineHeight: '1.4',
-                                                fontStyle: 'italic',
-                                                border: '1px solid #fef3c7',
-                                                borderLeft: '3px solid #f59e0b',
-                                            }}>
-                                                <NoteContent text={q.comment} />
-                                            </div>
-                                        )}
+                                        <NotePreview text={q.comment} />
                                     </div>
                                     <span style={{ fontSize: '0.75rem', background: '#f3e5e4', color: 'var(--primary)', padding: '3px 10px', borderRadius: '6px', fontWeight: 700 }}>{q.topicName}</span>
                                     <span className={`badge badge-${q.difficulty?.toLowerCase() || 'easy'}`}>{q.difficulty}</span>

@@ -1,4 +1,4 @@
-import NoteEditor, { NoteContent } from './NoteEditor';
+import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, BookmarkMinus, CheckCircle2, ExternalLink, MessageCircle, Search, X } from 'lucide-react';
@@ -56,7 +56,7 @@ const BookmarkPage = ({ topics, onToggleBookmark, onToggleSolved, onSaveComment 
                         <span className={'badge badge-' + (q.difficulty || 'Easy').toLowerCase()}>{q.difficulty || 'Easy'}</span>
                     </div>
                     <h2>{q.leetcodeLink ? <a href={q.leetcodeLink} target="_blank" rel="noopener noreferrer">{q.title} <ExternalLink size={15} /></a> : q.title}</h2>
-                    {q.comment?.trim() ? <div className="collection-note"><MessageCircle size={15} /><NoteContent text={q.comment} /></div> :
+                    {q.comment?.trim() ? <NotePreview text={q.comment} /> :
                         <button className="collection-add-note" onClick={() => editNote(q)}><MessageCircle size={15} /> Add a note</button>}
                     <div className="collection-actions">
                         <button className={q.solved ? 'solved' : ''} onClick={() => onToggleSolved(q.topicId, q.id)} aria-pressed={!!q.solved}><CheckCircle2 size={16} /> {q.solved ? 'Solved' : 'Mark solved'}</button>

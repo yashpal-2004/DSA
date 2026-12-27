@@ -1,4 +1,4 @@
-import NoteEditor, { NoteContent } from './NoteEditor';
+import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { Search, ChevronLeft, ExternalLink, CheckCircle, Bookmark, Filter, MessageSquare, MessageCircle, X, Send, CalendarCheck2, ArrowUpDown } from 'lucide-react';
@@ -111,7 +111,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
                         <button aria-pressed={searchMode === 'title'} onClick={() => { setSearchMode('title'); setSearchTerm(''); }}>Title</button>
                     </div>
                     <Search size={16} />
-                    <input type={searchMode === 'id' ? 'number' : 'text'} value={searchTerm}
+                    <input type="text" value={searchTerm}
                         onChange={e => setSearchTerm(e.target.value)} aria-label={'Search by ' + searchMode}
                         placeholder={searchMode === 'id' ? 'Search question ID' : 'Search problem title'} />
                 </div>
@@ -140,7 +140,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
                     <div className="topic-problem-main">
                         <div className="topic-problem-meta"><span>#{q.id}</span>{q.tag && <span className="topic-tag">{q.tag}</span>}</div>
                         <h3>{q.leetcodeLink ? <a href={q.leetcodeLink} target="_blank" rel="noopener noreferrer">{q.title} <ExternalLink size={14} /></a> : q.title}</h3>
-                        {q.comment?.trim() && <div className="topic-note"><MessageCircle size={15} /><NoteContent text={q.comment} /></div>}
+                        <NotePreview text={q.comment} />
                         {q.solved && q.solvedAt && <div className="topic-date"><CalendarCheck2 size={14} /> {new Date(q.solvedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div>}
                     </div>
                     <span className={'badge badge-' + (q.difficulty || 'Easy').toLowerCase()}>{q.difficulty || 'Easy'}</span>

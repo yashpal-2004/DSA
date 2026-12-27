@@ -1,0 +1,74 @@
+.study-workspace .container > header.sheet-hero {
+    display: block;
+    margin-bottom: 1.4rem;
+    padding: 1.5rem 1.8rem;
+    min-height: 0;
+}
+.sheet-hero-main { min-width: 0; }
+.sheet-hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    color: #f0d5ae;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-bottom: .55rem;
+}
+.study-workspace .container > header.sheet-hero .section-title {
+    font-size: clamp(2.1rem, 3.1vw, 3.1rem) !important;
+    margin-bottom: .3rem !important;
+}
+.sheet-hero-main p { font-size: .95rem; line-height: 1.5; max-width: 65ch; }
+.sheet-hero-stats, .sheet-hero-levels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem;
+    margin-top: 1rem;
+}
+.sheet-hero-stats > div { display: flex; align-items: baseline; gap: .4rem; }
+.sheet-hero-stats strong { color: #fff3e5; font-size: 1.3rem; line-height: 1; }
+.sheet-hero-stats span { color: #e2c6bc; font-size: .76rem; }
+.sheet-hero-levels { margin-top: .8rem; gap: .5rem; }
+.sheet-hero-level {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .27rem .65rem;
+    border: 1px solid #a7757e;
+    border-radius: 6px;
+    background: #ffffff0c;
+    color: #f9e8dc;
+    font-size: .75rem;
+}
+.sheet-hero-level span { font-weight: 600; }
+.sheet-hero-level small { font-weight: 400; color: #dfc5bb; }
+.sheet-hero-level.easy span { color: #a9d8b7; }
+.sheet-hero-level.medium span { color: #f0c580; }
+.sheet-hero-level.hard span { color: #f5a9a7; }
+.study-workspace .container > header.sheet-hero:has(.workspace-target-slot) {
+    padding-right: 320px;
+    min-height: 12rem;
+}
+@media (max-width: 800px) {
+    .study-workspace .container > header.sheet-hero:has(.workspace-target-slot) {
+        padding-right: 1.5rem;
+    }
+}
+
+.sheet-hero-add {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin-top: .9rem;
+    padding: .4rem .75rem;
+    border: 1px solid #a7757e;
+    border-radius: 7px;
+    background: #ffffff10;
+    color: #fff3e5;
+    font-weight: 600;
+    cursor: pointer;
+}
+.sheet-hero-add:hover { background: #ffffff20; }

@@ -1,0 +1,55 @@
+.study-workspace .topic-summary-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: .65rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid #d9c6bd;
+    border-radius: 12px;
+    background: linear-gradient(120deg, #fff9f1, #f3e7de);
+    box-shadow: 0 3px 10px #4723320d;
+    text-decoration: none;
+    color: var(--text-main);
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+.study-workspace .topic-summary-card:hover {
+    border-color: #a66b75;
+    box-shadow: 0 5px 16px #4723321c;
+}
+.topic-summary-top, .topic-summary-progress {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.topic-summary-icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: #ead7d5;
+    color: var(--primary);
+}
+.topic-summary-arrow { color: var(--primary); }
+.topic-summary-card h3 { font-size: 1.15rem; line-height: 1.25; font-weight: 700; margin: 0; }
+.topic-summary-progress { font-size: .78rem; color: var(--text-muted); margin-top: .15rem; }
+.topic-summary-progress strong { color: var(--primary); }
+.topic-summary-track { height: 5px; border-radius: 99px; overflow: hidden; background: #e3d5ca; }
+.topic-summary-track span { display: block; height: 100%; border-radius: inherit; background: #884557; }
+.topic-summary-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.topic-summary-levels > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem;
+    padding: .3rem .45rem;
+    border-radius: 6px;
+    background: #eaddd4;
+    font-size: .7rem;
+}
+.topic-summary-levels .easy span { color: #287456; }
+.topic-summary-levels .medium span { color: #936019; }
+.topic-summary-levels .hard span { color: #a43d3e; }
+.topic-summary-levels small { color: var(--text-muted); font-weight: 400; }
+.topic-summary-last { display: flex; align-items: center; gap: .35rem; color: var(--text-muted); font-size: .72rem; }
+.topic-summary-last span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

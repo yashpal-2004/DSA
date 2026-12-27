@@ -42,3 +42,33 @@
     .topic-actions { grid-column: 3; grid-row: 2; }
     .topic-filters select { flex: 1 1 120px; min-width: 0; }
 }
+
+/* Compact topic problem list */
+.study-workspace .topic-problems {
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg-card);
+}
+.study-workspace .topic-problem {
+    padding: .7rem .9rem;
+    border: 0;
+    border-bottom: 1px solid #e6d9d0;
+    border-radius: 0;
+    background: var(--bg-card);
+    align-items: center;
+}
+.study-workspace .topic-problem:nth-child(even) { background: #f8f1e9; }
+.study-workspace .topic-problem:last-child { border-bottom: 0; }
+.study-workspace .topic-problem:hover { background: #f2e7df; }
+.topic-problem-main { min-width: 0; }
+.topic-problem h3 { font-size: .98rem; margin-top: .1rem; }
+.topic-solve, .topic-actions button { width: 30px; height: 30px; border-radius: 7px; }
+.topic-problem .badge { padding: .25rem .55rem; font-size: .67rem; }
+.study-workspace .topic-problem .study-note-preview { max-width: 650px; }
+.study-workspace .topic-page > header .topic-back {
+    background: #ffffff15;
+    border-color: #b48289;
+    color: #fff3e5;
+}

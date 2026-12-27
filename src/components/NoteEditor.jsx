@@ -47,6 +47,14 @@ export function NoteContent({ text = '' }) {
     return <div className="note-content">{blocks}</div>;
 }
 
+export function NotePreview({ text }) {
+    if (!text?.trim()) return null;
+    return <aside className="study-note-preview" aria-label="Study note">
+        <div className="study-note-preview-label"><TextQuote size={13} /> Study note</div>
+        <div className="study-note-preview-body"><NoteContent text={text} /></div>
+    </aside>;
+}
+
 // Convert the editable DOM back to the same Markdown format used by saved notes.
 function serializeNote(root) {
     const read = node => {

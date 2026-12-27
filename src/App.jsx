@@ -24,6 +24,7 @@ import { NoteSuggestionsProvider } from './components/NoteSuggestions';
 import StudyPlan from './components/StudyPlan';
 import A2ZDsaSheet from './components/A2ZDsaSheet';
 import './components/Interface.css';
+import './components/CardGlass.css';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
