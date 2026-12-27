@@ -426,7 +426,7 @@ export const submissionData = [
   {
     "id": "188",
     "title": "Best Time to Buy and Sell Stock IV",
-    "difficulty": "Easy",
+    "difficulty": "Hard",
     "status": "Accepted",
     "attempts": "1",
     "date": "2025-12-15"
@@ -466,7 +466,7 @@ export const submissionData = [
   {
     "id": "115",
     "title": "Distinct Subsequences",
-    "difficulty": "Easy",
+    "difficulty": "Hard",
     "status": "Accepted",
     "attempts": "1",
     "date": "2025-12-07"
@@ -482,7 +482,7 @@ export const submissionData = [
   {
     "id": "1312",
     "title": "Minimum Insertion Steps to Make a String Palindrome",
-    "difficulty": "Easy",
+    "difficulty": "Hard",
     "status": "Accepted",
     "attempts": "1",
     "date": "2025-11-25"
@@ -530,7 +530,7 @@ export const submissionData = [
   {
     "id": "164",
     "title": "Maximum Gap",
-    "difficulty": "Easy",
+    "difficulty": "Hard",
     "status": "Accepted",
     "attempts": "1",
     "date": "2025-08-30"
@@ -1130,7 +1130,7 @@ export const submissionData = [
   {
     "id": "123",
     "title": "Best Time to Buy and Sell Stock III",
-    "difficulty": "Easy",
+    "difficulty": "Hard",
     "status": "Accepted",
     "attempts": "1",
     "date": "2025-06-11"
@@ -1218,7 +1218,7 @@ export const submissionData = [
   {
     "id": "4",
     "title": "Median of Two Sorted Arrays",
-    "difficulty": "Easy",
+    "difficulty": "Hard",
     "status": "Accepted",
     "attempts": "1",
     "date": "2025-06-05"
