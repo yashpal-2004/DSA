@@ -205,7 +205,7 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
                     )}
                 </div>
             ) : (
-                <Dashboard topics={sortedTopics} />
+                <Dashboard topics={sortedTopics} onToggleSolved={onToggleSolved} />
             )}
 
             {/* Comment Modal */}
