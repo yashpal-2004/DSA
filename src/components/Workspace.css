@@ -175,3 +175,12 @@
         text-align: left;
     }
 }
+
+
+/* Defer layout and painting of off-screen problem cards while keeping all rows available. */
+@supports (content-visibility: auto) {
+    .sheet-problem, .topic-problem, .collection-card {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 100px;
+    }
+}

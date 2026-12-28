@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect } from 'react';
+import React, { lazy, Suspense, useMemo, useState, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { collection, getDocs, getDoc, doc, updateDoc, setDoc, writeBatch } from 'firebase/firestore';
@@ -8,23 +8,33 @@ import { babbarTopics } from './data/babbarData';
 import { leet160Topics } from './data/leet160Data';
 import Navbar from './components/Navbar';
 import './components/Workspace.css';
-import GFGSheet from './components/GFGSheet';
-import TopicDetail from './components/TopicDetail';
-import BookmarkPage from './components/BookmarkPage';
-import Roadmap from './components/Roadmap';
+
+
+
+
 import ErrorBoundary from './components/ErrorBoundary';
 import HomePage from './components/HomePage';
-import ActivityTracker from './components/ActivityTracker';
+
 import CommandPalette from './components/CommandPalette';
-import LeetCodeSheet from './components/LeetCodeSheet';
-import Hot150Sheet from './components/Hot150Sheet';
+
+
 import TargetWidget from './components/TargetWidget';
 import StudyLoader from './components/StudyLoader';
 import { NoteSuggestionsProvider } from './components/NoteSuggestions';
-import StudyPlan from './components/StudyPlan';
-import A2ZDsaSheet from './components/A2ZDsaSheet';
+
+
 import './components/Interface.css';
 import './components/CardGlass.css';
+
+const GFGSheet = lazy(() => import('./components/GFGSheet'));
+const TopicDetail = lazy(() => import('./components/TopicDetail'));
+const BookmarkPage = lazy(() => import('./components/BookmarkPage'));
+const Roadmap = lazy(() => import('./components/Roadmap'));
+const ActivityTracker = lazy(() => import('./components/ActivityTracker'));
+const LeetCodeSheet = lazy(() => import('./components/LeetCodeSheet'));
+const Hot150Sheet = lazy(() => import('./components/Hot150Sheet'));
+const StudyPlan = lazy(() => import('./components/StudyPlan'));
+const A2ZDsaSheet = lazy(() => import('./components/A2ZDsaSheet'));
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -84,20 +94,24 @@ function GlobalTargetWidget({ topics }) {
   ) : null;
 }
 
+const ALL_INITIAL_TOPICS = [...initialTopics, ...babbarTopics, ...leet160Topics];
+
 function App() {
   const [topics, setTopics] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchMode, setSearchMode] = useState('id'); // 'id' or 'title'
   const [zoomLevel, setZoomLevel] = useState(100);
-  // Combined Initial Data
-  const ALL_INITIAL_TOPICS = [...initialTopics, ...babbarTopics, ...leet160Topics];
+
+  const coreTopics = useMemo(() => topics.filter(t => !t.id.startsWith('babbar') && t.id !== 'leetcode-top-150-plus'), [topics]);
+  const gfgTopics = useMemo(() => topics.filter(t => t.id.startsWith('babbar')), [topics]);
 
   // Fetch topics and settings from Firestore
   useEffect(() => {
     const fetchData = async () => {
+      let timeoutId;
       const timeout = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error("Firebase Fetch Timeout")), 5000);
+        timeoutId = setTimeout(() => reject(new Error("Firebase Fetch Timeout")), 5000);
       });
 
       try {
@@ -110,19 +124,22 @@ function App() {
           timeout
         ]);
 
+        clearTimeout(timeoutId);
         // Handle Settings
         if (settingsSnap.exists() && settingsSnap.data().zoomLevel) {
           setZoomLevel(settingsSnap.data().zoomLevel);
         }
 
         // Handle Topics
-        let dbTopics = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const dbTopics = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const dbTopicsById = new Map(dbTopics.map(topic => [topic.id, topic]));
 
         const mergedTopics = ALL_INITIAL_TOPICS.map(initialTopic => {
-          const dbTopic = dbTopics.find(t => t.id === initialTopic.id);
+          const dbTopic = dbTopicsById.get(initialTopic.id);
           if (dbTopic) {
+            const questionsById = new Map((dbTopic.questions || []).map(q => [String(q.id), q]));
             const mergedQuestions = initialTopic.questions.map(iq => {
-              const dq = dbTopic.questions?.find(q => String(q.id) === String(iq.id));
+              const dq = questionsById.get(String(iq.id));
               return dq ? {
                 ...iq,
                 solved: dq.solved || iq.solved || false,
@@ -142,20 +159,21 @@ function App() {
           let needsUpdate = false;
 
           ALL_INITIAL_TOPICS.forEach(it => {
-            const dt = dbTopics.find(t => t.id === it.id);
+            const dt = dbTopicsById.get(it.id);
             if (dt) {
+              const questionsById = new Map((dt.questions || []).map(q => [String(q.id), q]));
               const dtIds = dt.questions?.map(q => String(q.id)) || [];
               const itIds = it.questions.map(q => String(q.id));
 
               const isSameStructure = JSON.stringify(dtIds) === JSON.stringify(itIds);
               const hasSolvedMigration = it.questions.some(iq => {
-                const dq = dt.questions?.find(q => String(q.id) === String(iq.id));
+                const dq = questionsById.get(String(iq.id));
                 return iq.solved && (!dq || !dq.solved);
               });
 
               if (!isSameStructure || hasSolvedMigration) {
                 const preservedQuestions = it.questions.map(iq => {
-                  const existingQ = dt.questions?.find(q => String(q.id) === String(iq.id));
+                  const existingQ = questionsById.get(String(iq.id));
                   return existingQ ? {
                     ...iq,
                     solved: existingQ.solved || iq.solved || false,
@@ -183,7 +201,7 @@ function App() {
             const batch = writeBatch(db);
             let hasNewData = false;
             ALL_INITIAL_TOPICS.forEach((topic) => {
-              const topicExists = dbTopics.some(t => t.id === topic.id);
+              const topicExists = dbTopicsById.has(topic.id);
               if (!topicExists) {
                 const topicRef = doc(collection(db, "topics"), topic.id);
                 batch.set(topicRef, {
@@ -200,6 +218,7 @@ function App() {
         })();
 
       } catch (error) {
+        clearTimeout(timeoutId);
         console.error("Error fetching or timeout: ", error);
         setTopics(ALL_INITIAL_TOPICS);
         setLoading(false);
@@ -409,20 +428,22 @@ function App() {
           }}>
             <NoteSuggestionsProvider topics={topics}>
             <GlobalTargetWidget topics={topics} />
+            <Suspense fallback={<StudyLoader message="Loading page" />}>
             <Routes>
-              <Route path="/" element={<HomePage topics={topics.filter(t => !t.id.startsWith('babbar') && t.id !== 'leetcode-top-150-plus')} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} />} />
+              <Route path="/" element={<HomePage topics={coreTopics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} />} />
               <Route path="/dashboard" element={<Navigate to="/" replace />} />
-              <Route path="/gfg" element={<ErrorBoundary><GFGSheet topics={topics.filter(t => t.id.startsWith('babbar'))} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
+              <Route path="/gfg" element={<ErrorBoundary><GFGSheet topics={gfgTopics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
               <Route path="/topic/:id" element={<ErrorBoundary><TopicDetail topics={topics} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
               <Route path="/gfg/topic/:id" element={<ErrorBoundary><TopicDetail topics={topics} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} isGfgOrigin={true} /></ErrorBoundary>} />
               <Route path="/roadmap" element={<ErrorBoundary><Roadmap topics={topics} /></ErrorBoundary>} />
               <Route path="/bookmarks" element={<ErrorBoundary><BookmarkPage topics={topics} onToggleBookmark={handleToggleBookmark} onToggleSolved={handleToggleSolved} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
               <Route path="/activity" element={<ErrorBoundary><ActivityTracker topics={topics} /></ErrorBoundary>} />
               <Route path="/plan" element={<ErrorBoundary><StudyPlan topics={topics} /></ErrorBoundary>} />
-              <Route path="/leetcode" element={<ErrorBoundary><LeetCodeSheet topics={topics.filter(t => !t.id.startsWith('babbar') && t.id !== 'leetcode-top-150-plus')} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
+              <Route path="/leetcode" element={<ErrorBoundary><LeetCodeSheet topics={coreTopics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
               <Route path="/hot150" element={<ErrorBoundary><Hot150Sheet topics={topics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} onAddQuestion={handleAddQuestion} /></ErrorBoundary>} />
               <Route path="/a2z-dsa" element={<ErrorBoundary><A2ZDsaSheet /></ErrorBoundary>} />
             </Routes>
+            </Suspense>
             </NoteSuggestionsProvider>
           </main>
         </div>

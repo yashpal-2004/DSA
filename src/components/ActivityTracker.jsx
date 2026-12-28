@@ -1,3 +1,4 @@
+import { getQuestionStats } from '../utils/questionStats';
 import SheetHero from './SheetHero';
 import './ActivityTracker.css';
 import React, { useMemo, useState } from 'react';
@@ -160,18 +161,9 @@ const ActivityTracker = ({ topics }) => {
 
     // Dynamic Stats for the 464 questions circle card
     const stats = useMemo(() => {
-        const allQuestions = initialTopics.flatMap(t => t.questions);
-        const easy = allQuestions.filter(q => q.difficulty === 'Easy');
-        const medium = allQuestions.filter(q => q.difficulty === 'Medium');
-        const hard = allQuestions.filter(q => q.difficulty === 'Hard');
-
-        return {
-            total: allQuestions.length,
-            solved: allQuestions.filter(q => q.solved).length,
-            easy: { solved: easy.filter(q => q.solved).length, total: easy.length },
-            medium: { solved: medium.filter(q => q.solved).length, total: medium.length },
-            hard: { solved: hard.filter(q => q.solved).length, total: hard.length }
-        };
+        const result = getQuestionStats(initialTopics.flatMap(t => t.questions));
+        return { total: result.total, solved: result.solved, easy: result.levels.Easy,
+            medium: result.levels.Medium, hard: result.levels.Hard };
     }, [initialTopics]);
 
     // Streaks are calculated within the selected calendar year.

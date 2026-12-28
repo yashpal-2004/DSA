@@ -314,15 +314,19 @@ const A2ZDsaSheet = () => {
     const completedVideosCount = Object.keys(completedMap).length;
     const remainingVideosCount = totalVideos - completedVideosCount;
 
-    const totalDuration = processedVideos.reduce((acc, v) => acc + (v.duration || 0), 0);
-    const completedDuration = processedVideos
-        .filter(v => !!completedMap[v.id])
-        .reduce((acc, v) => acc + (v.duration || 0), 0);
+    const { totalDuration, completedDuration, totalLcCount, solvedLcCount } = useMemo(() => {
+        let totalDuration = 0, completedDuration = 0, totalLcCount = 0, solvedLcCount = 0;
+        for (const video of processedVideos) {
+            totalDuration += video.duration || 0;
+            if (completedMap[video.id]) completedDuration += video.duration || 0;
+            if (video.leetcode) {
+                totalLcCount++;
+                if (lcSolvedMap[video.id]) solvedLcCount++;
+            }
+        }
+        return { totalDuration, completedDuration, totalLcCount, solvedLcCount };
+    }, [completedMap, lcSolvedMap]);
     const remainingDuration = totalDuration - completedDuration;
-
-    const lcVideos = processedVideos.filter(v => !!v.leetcode);
-    const totalLcCount = lcVideos.length;
-    const solvedLcCount = lcVideos.filter(v => !!lcSolvedMap[v.id]).length;
     const remainingLcCount = totalLcCount - solvedLcCount;
 
     const pct = totalDuration > 0

@@ -1,3 +1,4 @@
+import { getQuestionStats } from '../utils/questionStats';
 import A2ZMatchBadge, { isA2ZMatch } from './A2ZMatchBadge';
 import LaterButton from './LaterButton';
 import SheetHero from './SheetHero';
@@ -62,22 +63,11 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
         });
     }, [allQuestions, difficultyFilter, statusFilter, searchTerm, searchMode, a2zOnly, notesOnly]);
 
-    const totalSolved = allQuestions.filter(q => q.solved).length;
-    const totalQuestions = allQuestions.length;
-    const overallProgress = totalQuestions > 0 ? Math.round((totalSolved / totalQuestions) * 100) : 0;
-
-    // Difficulty Stats
-    const getDiffStats = (diff) => {
-        const questions = allQuestions.filter(q => q.difficulty === diff);
-        return {
-            solved: questions.filter(q => q.solved).length,
-            total: questions.length
-        };
-    };
-
-    const easy = getDiffStats('Easy');
-    const medium = getDiffStats('Medium');
-    const hard = getDiffStats('Hard');
+    const stats = useMemo(() => getQuestionStats(allQuestions), [allQuestions]);
+    const totalSolved = stats.solved;
+    const totalQuestions = stats.total;
+    const overallProgress = stats.percent;
+    const { Easy: easy, Medium: medium, Hard: hard } = stats.levels;
 
     return (
         <div className="container" style={{ paddingTop: '1.5rem', paddingBottom: '5rem' }}>
@@ -165,14 +155,9 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
                     </div>
                 ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                        <AnimatePresence mode='popLayout'>
-                            {filteredQuestions.map((q, i) => (
-                                <motion.div
+                            {filteredQuestions.map(q => (
+                                <div
                                     key={`${q.topicId}-${q.id}`}
-                                    initial={{ opacity: 0, y: 12 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, scale: 0.98 }}
-                                    transition={{ duration: 0.2, delay: Math.min(i * 0.01, 0.3) }}
                                     className={'glass-card sheet-problem' + (q.solved ? ' is-solved' : '')}
                                     style={{
                                         padding: '1rem 1.5rem',
@@ -184,7 +169,6 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
                                         
                                         transition: 'transform 0.2s, box-shadow 0.2s'
                                     }}
-                                    whileHover={{ transform: 'translateY(-2px)', boxShadow: '0 12px 24px -8px rgba(0,0,0,0.08)' }}
                                 >
                                     <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '1rem' }} onClick={() => navigate(`/topic/${q.topicId}`)}>
                                         <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#987e79', minWidth: '40px' }}>#{q.id}</span>
@@ -245,9 +229,9 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
                                             Solve <ExternalLink size={14} />
                                         </a>
                                     </div>
-                                </motion.div>
+                                </div>
                             ))}
-                        </AnimatePresence>
+                        
                     </div>
                 )}
             </div>

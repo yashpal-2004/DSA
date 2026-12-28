@@ -1,3 +1,4 @@
+import { getQuestionStats } from '../utils/questionStats';
 import SheetHero from './SheetHero';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useState, useMemo } from 'react';
@@ -56,9 +57,10 @@ const Hot150Sheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleB
         });
     }, [allQuestions, difficultyFilter, statusFilter, searchTerm, searchMode]);
 
-    const totalSolved = allQuestions.filter(q => q.solved).length;
-    const totalQuestions = allQuestions.length;
-    const overallProgress = totalQuestions > 0 ? Math.round((totalSolved / totalQuestions) * 100) : 0;
+    const stats = useMemo(() => getQuestionStats(allQuestions), [allQuestions]);
+    const totalSolved = stats.solved;
+    const totalQuestions = stats.total;
+    const overallProgress = stats.percent;
 
     // Find questions done in submissionData but NOT in any leetcode sheet
     const externalSolved = useMemo(() => {
@@ -125,11 +127,9 @@ const Hot150Sheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleB
 
             {/* List */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {filteredQuestions.map((q, i) => (
-                    <motion.div
+                {filteredQuestions.map(q => (
+                    <div
                         key={`${q.topicId}-${q.id}`}
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
                         className={'glass-card sheet-problem' + (q.solved ? ' is-solved' : '')}
                         style={{ padding: '1rem 1.5rem', display: 'flex', alignItems: 'center', gap: '1rem',   }}
                     >
@@ -150,7 +150,7 @@ const Hot150Sheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleB
                             </button>
                             <a href={q.leetcodeLink} target="_blank" rel="noopener noreferrer" style={{ background: 'var(--primary)', color: 'white', padding: '0.5rem 1rem', borderRadius: '8px', textDecoration: 'none', fontWeight: 700, fontSize: '0.85rem' }}>Solve</a>
                         </div>
-                    </motion.div>
+                    </div>
                 ))}
             </div>
 

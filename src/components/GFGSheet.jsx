@@ -1,6 +1,7 @@
+import { getQuestionStats } from '../utils/questionStats';
 import SheetHero from './SheetHero';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import TopicCard from './TopicCard';
 import { Target, Trophy, Clock, Search, BookOpen, ExternalLink, CheckCircle, Bookmark, MessageCircle, MessageSquare, X, Send } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -23,23 +24,11 @@ const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBook
         setActiveCommentQuestion(null);
     };
 
-    const allQuestions = topics.flatMap(t => t.questions);
-    const totalSolved = allQuestions.filter(q => q.solved).length;
-    const totalQuestions = allQuestions.length;
-    const overallProgress = Math.round((totalSolved / totalQuestions) * 100) || 0;
-
-    // Difficulty Stats
-    const getDiffStats = (diff) => {
-        const questions = allQuestions.filter(q => q.difficulty === diff);
-        return {
-            solved: questions.filter(q => q.solved).length,
-            total: questions.length
-        };
-    };
-
-    const easy = getDiffStats('Easy');
-    const medium = getDiffStats('Medium');
-    const hard = getDiffStats('Hard');
+    const stats = useMemo(() => getQuestionStats(topics.flatMap(t => t.questions)), [topics]);
+    const totalSolved = stats.solved;
+    const totalQuestions = stats.total;
+    const overallProgress = stats.percent;
+    const { Easy: easy, Medium: medium, Hard: hard } = stats.levels;
 
     const activeSearch = searchTerm || '';
     const isSearching = activeSearch.length > 0;

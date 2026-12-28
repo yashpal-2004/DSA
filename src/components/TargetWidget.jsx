@@ -3,7 +3,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { Target, Clock } from 'lucide-react';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore, doc, onSnapshot } from 'firebase/firestore';
-import { videosData } from '../data/a2zData';
+import { a2zDurations } from '../data/a2zDurations';
 
 const TargetWidget = ({ topics, inline = false }) => {
     const targetDate = STUDY_TARGET_DATE;
@@ -48,26 +48,26 @@ const TargetWidget = ({ topics, inline = false }) => {
         const diffDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
 
         // 1. Q Stats (from core topics)
-        const coreTopics = topics.filter(t => !t.id.startsWith('babbar') && t.id !== 'leetcode-top-150-plus');
         let totalQ = 0;
         let solvedQ = 0;
-        coreTopics.forEach(topic => {
+        topics.forEach(topic => {
+            if (topic.id.startsWith('babbar') || topic.id === 'leetcode-top-150-plus') return;
             totalQ += topic.questions.length;
-            solvedQ += topic.questions.filter(q => q.solved).length;
+            topic.questions.forEach(question => { if (question.solved) solvedQ++; });
         });
         const remainingQ = totalQ - solvedQ;
         const perDayQ = remainingQ > 0 ? (remainingQ / diffDays).toFixed(2) : 0;
 
         // 2. V Stats (from A2Z videosData)
-        const totalV = videosData.length;
+        const totalV = a2zDurations.length;
         const completedVCount = Object.keys(a2zCompleted).length;
         const remainingV = totalV - completedVCount;
         const perDayV = remainingV > 0 ? (remainingV / diffDays).toFixed(2) : 0;
 
         // Remaining watch duration
-        const remainingDurationSec = videosData
-            .filter(v => !a2zCompleted[v.id])
-            .reduce((acc, v) => acc + (v.duration || 0), 0);
+        const remainingDurationSec = a2zDurations.reduce(
+            (total, video) => total + (a2zCompleted[video.id] ? 0 : video.duration || 0), 0
+        );
 
         const remainingMinutesPerDay = remainingDurationSec > 0 ? (remainingDurationSec / 60) / diffDays : 0;
         

@@ -1,5 +1,6 @@
+import { getQuestionStats } from '../utils/questionStats';
 import { DEFAULT_THRESHOLD, readThresholds, saveThresholds } from '../utils/roadmapThresholds';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import './Planning.css';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -17,19 +18,7 @@ import {
     Target
 } from 'lucide-react';
 
-const Roadmap = ({ topics }) => {
-    const navigate = useNavigate();
-    const [thresholds, setThresholds] = useState(readThresholds);
-    const [expandedThreshold, setExpandedThreshold] = useState(null);
-    useEffect(() => {
-        saveThresholds(thresholds);
-    }, [thresholds]);
-    const updateThreshold = (id, value) => {
-        const threshold = Math.max(1, Math.min(100, Math.round(Number(value))));
-        if (Number.isFinite(threshold)) setThresholds(previous => ({ ...previous, [id]: threshold }));
-    };
-
-    const roadmapData = [
+const roadmapData = [
         {
             phase: 1,
             title: "Array Foundations",
@@ -140,19 +129,33 @@ const Roadmap = ({ topics }) => {
         }
     ];
 
+
+const Roadmap = ({ topics }) => {
+    const navigate = useNavigate();
+    const [thresholds, setThresholds] = useState(readThresholds);
+    const [expandedThreshold, setExpandedThreshold] = useState(null);
+    useEffect(() => {
+        saveThresholds(thresholds);
+    }, [thresholds]);
+    const updateThreshold = (id, value) => {
+        const threshold = Math.max(1, Math.min(100, Math.round(Number(value))));
+        if (Number.isFinite(threshold)) setThresholds(previous => ({ ...previous, [id]: threshold }));
+    };
+
+
     const phases = [...new Set(roadmapData.map(step => step.phase))];
-    const milestones = roadmapData.map(step => {
-        const topic = topics.find(item => item.id === step.topicId);
-        const total = topic?.questions.length || 0;
-        const solved = topic?.questions.filter(question => question.solved).length || 0;
+    const milestones = useMemo(() => {
+      const topicsById = new Map(topics.map(topic => [topic.id, topic]));
+      return roadmapData.map(step => {
+        const topic = topicsById.get(step.topicId);
+        const stats = getQuestionStats(topic?.questions || []);
+        const { total, solved } = stats;
         const threshold = thresholds[step.topicId] ?? DEFAULT_THRESHOLD;
         const required = Math.ceil(total * threshold / 100);
-        const levels = ['Easy', 'Medium', 'Hard'].map(level => {
-            const questions = topic?.questions.filter(q => q.difficulty === level) || [];
-            return { level, total: questions.length, solved: questions.filter(q => q.solved).length };
-        });
+        const levels = Object.entries(stats.levels).map(([level, counts]) => ({ level, ...counts }));
         return { ...step, total, solved, threshold, required, levels, complete: total > 0 && solved >= required, available: !!topic };
-    });
+      });
+    }, [topics, thresholds]);
     const next = milestones.find(step => step.available && !step.complete);
     return (
         <div className="container planning-page">

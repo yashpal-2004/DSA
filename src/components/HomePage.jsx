@@ -3,7 +3,7 @@ import A2ZMatchBadge from './A2ZMatchBadge';
 import LaterButton from './LaterButton';
 import Dashboard from './Dashboard';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import TargetWidget from './TargetWidget';
 import './HomePage.css';
@@ -34,34 +34,31 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
         setActiveCommentQuestion(null);
     };
 
-    const mainTopics = topics.filter(t => !t.id.startsWith('babbar'));
-    const sortedTopics = [...mainTopics].sort((a, b) => {
-        const ai = TOPIC_ORDER.indexOf(a.id);
-        const bi = TOPIC_ORDER.indexOf(b.id);
-        if (ai === -1 && bi === -1) return 0;
-        if (ai === -1) return 1;
-        if (bi === -1) return -1;
-        return ai - bi;
-    });
+    const sortedTopics = useMemo(() => topics
+        .filter(topic => !topic.id.startsWith('babbar'))
+        .sort((a, b) => {
+            const ai = TOPIC_ORDER.indexOf(a.id);
+            const bi = TOPIC_ORDER.indexOf(b.id);
+            return (ai < 0 ? Infinity : ai) - (bi < 0 ? Infinity : bi) || 0;
+        }), [topics]);
 
-    const allQuestions = mainTopics.flatMap(t => t.questions);
-    const totalSolved = allQuestions.filter(q => q.solved).length;
-    const totalQuestions = allQuestions.length;
+    const { totalSolved, totalQuestions, easy, medium, hard } = useMemo(() => {
+        const levels = { Easy: { solved: 0, total: 0 }, Medium: { solved: 0, total: 0 }, Hard: { solved: 0, total: 0 } };
+        let totalSolved = 0;
+        let totalQuestions = 0;
+        sortedTopics.forEach(topic => topic.questions.forEach(question => {
+            totalQuestions++;
+            if (question.solved) totalSolved++;
+            const level = levels[question.difficulty];
+            if (level) {
+                level.total++;
+                if (question.solved) level.solved++;
+            }
+        }));
+        return { totalSolved, totalQuestions, easy: levels.Easy, medium: levels.Medium, hard: levels.Hard };
+    }, [sortedTopics]);
     const totalLeft = totalQuestions - totalSolved;
-    const overallProgress = totalQuestions > 0 ? Math.round((totalSolved / totalQuestions) * 100) : 0;
-
-    // Difficulty Stats
-    const getDiffStats = (diff) => {
-        const questions = allQuestions.filter(q => q.difficulty === diff);
-        return {
-            solved: questions.filter(q => q.solved).length,
-            total: questions.length
-        };
-    };
-
-    const easy = getDiffStats('Easy');
-    const medium = getDiffStats('Medium');
-    const hard = getDiffStats('Hard');
+    const overallProgress = totalQuestions > 0 ? Math.round(totalSolved / totalQuestions * 100) : 0;
 
     // ---- Search Logic ----
     const activeSearch = searchTerm || '';
