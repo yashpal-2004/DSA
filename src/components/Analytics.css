@@ -179,3 +179,16 @@
     outline: 2px solid #fff1d9;
     outline-offset: 3px;
 }
+
+.mastery-summary {
+    display: flex; flex-wrap: wrap; gap: .65rem;
+    margin-bottom: 1rem;
+}
+.mastery-summary > div {
+    display: flex; align-items: baseline; gap: .45rem;
+    padding: .5rem .8rem; border: 1px solid var(--border);
+    border-radius: 8px; background: var(--bg-card);
+}
+.mastery-summary strong { font-size: 1.2rem; color: var(--primary); }
+.mastery-summary > div:first-child strong { color: #287456; }
+.mastery-summary span { font-size: .8rem; color: var(--text-muted); font-weight: 600; }

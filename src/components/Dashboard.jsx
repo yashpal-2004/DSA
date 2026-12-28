@@ -42,6 +42,7 @@ const Dashboard = ({ topics, onToggleSolved }) => {
         };
     }).filter(topic => topic.total > 0), [topics, thresholds]);
 
+    const completedCount = cards.filter(topic => topic.complete).length;
     const ordered = [...cards].sort((a, b) => {
         if (order === 'solved') return b.solved - a.solved || b.percent - a.percent || a.topicName.localeCompare(b.topicName);
         if (order === 'remaining') return b.remaining - a.remaining || a.topicName.localeCompare(b.topicName);
@@ -55,6 +56,11 @@ const Dashboard = ({ topics, onToggleSolved }) => {
             <div><div className="analytics-kicker"><ChartNoAxesCombined size={15} /> Analytics</div>
                 <h2>Topic mastery</h2><p>Track solved questions and completion thresholds from the roadmap.</p></div>
             <SortDropdown value={order} onChange={setOrder} />
+        </div>
+        <div className="mastery-summary" aria-label="Topic threshold summary">
+            <div><strong>{completedCount}</strong><span>Threshold reached</span></div>
+            <div><strong>{cards.length - completedCount}</strong><span>Topics left</span></div>
+            <div><strong>{cards.length}</strong><span>Total topics</span></div>
         </div>
         <div className="analytics-grid">
             {ordered.map(topic => <article className={'analytics-card ' + (topic.complete ? 'mastery-complete' : 'mastery-progress')}
