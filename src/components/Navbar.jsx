@@ -10,6 +10,7 @@ import './NavigationMenu.css';
 
 const mainLinks = [
     { to: '/', icon: PanelsTopLeft, label: 'Overview' },
+    { to: '/a2z-dsa', icon: BookOpen, label: 'A2Z DSA' },
     { to: '/activity', icon: Activity, label: 'Activity' },
     { to: '/roadmap', icon: Route, label: 'Roadmap' },
     { to: '/plan', icon: CalendarDays, label: 'Study Plan' },
@@ -17,7 +18,7 @@ const mainLinks = [
 ];
 
 const sheets = [
-    { to: '/a2z-dsa', icon: BookOpen, label: 'A2Z DSA Course' },
+
     { to: '/leetcode', icon: CodeXml, label: 'LeetCode Bank' },
     { to: '/hot150', icon: Flame, label: 'Hot 150+' },
     { to: '/gfg', icon: Trophy, label: 'Babbar 450' }

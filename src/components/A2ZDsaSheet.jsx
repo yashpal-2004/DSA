@@ -155,7 +155,7 @@ const A2ZDsaSheet = () => {
     const [submissionsList, setSubmissionsList] = useState(cachedSubmissionsList || []);
     const [loading, setLoading] = useState(!cachedCompletedMap);
     
-    const [activeTab, setActiveTab] = useState('checklist'); // 'checklist', 'heatmap'
+    const [activeTab, setActiveTab] = useState('dashboard');
     const [activeCategory, setActiveCategory] = useState('All');
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('all'); // 'all', 'completed', 'incomplete', 'leetcode-solved', 'leetcode-unsolved'
@@ -346,6 +346,26 @@ const A2ZDsaSheet = () => {
     };
 
     // Categorized video summary counts
+    const topicProgress = useMemo(() => {
+        const topics = new Map();
+        processedVideos.forEach(video => {
+            const topic = topics.get(video.category) || { name: video.category, total: 0, completed: 0, watchedTime: 0, remainingTime: 0, lcQuestions: new Map() };
+            topic.total += 1;
+            if (completedMap[video.id]) {
+                topic.completed += 1;
+                topic.watchedTime += video.duration || 0;
+            } else {
+                topic.remainingTime += video.duration || 0;
+            }
+            if (video.leetcode) {
+                const key = String(video.leetcode.num);
+                topic.lcQuestions.set(key, !!lcSolvedMap[video.id] || !!topic.lcQuestions.get(key));
+            }
+            topics.set(video.category, topic);
+        });
+        return [...topics.values()];
+    }, [completedMap, lcSolvedMap]);
+
     const categoryCounts = useMemo(() => {
         const counts = { All: totalVideos };
         processedVideos.forEach(v => {
@@ -581,6 +601,39 @@ const A2ZDsaSheet = () => {
                 <p style={{ color: 'var(--text-muted)' }}>Track your course progress and practice by topic.</p>
             </header>
 
+            {/* Tabs View Selector */}
+            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', borderBottom: '1px solid #dfcfc0', paddingBottom: '0.5rem' }}>
+                <button type="button" className={'a2z-dashboard-tab' + (activeTab === 'dashboard' ? ' active' : '')}
+                    onClick={() => setActiveTab('dashboard')}><Trophy size={18} /> Dashboard</button>
+                <button 
+                    onClick={() => setActiveTab('checklist')} 
+                    style={{
+                        display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', 
+                        border: 'none', background: 'none', cursor: 'pointer', 
+                        fontWeight: 700, fontSize: '0.95rem', color: activeTab === 'checklist' ? '#50182a' : '#725b61',
+                        borderBottom: activeTab === 'checklist' ? '2px solid #50182a' : 'none',
+                        transition: 'all 0.2s'
+                    }}
+                >
+                    <List size={18} />
+                    Checklist
+                </button>
+                <button 
+                    onClick={() => setActiveTab('heatmap')} 
+                    style={{
+                        display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', 
+                        border: 'none', background: 'none', cursor: 'pointer', 
+                        fontWeight: 700, fontSize: '0.95rem', color: activeTab === 'heatmap' ? '#50182a' : '#725b61',
+                        borderBottom: activeTab === 'heatmap' ? '2px solid #50182a' : 'none',
+                        transition: 'all 0.2s'
+                    }}
+                >
+                    <Calendar size={18} />
+                    Activity Heatmap
+                </button>
+            </div>
+
+            {activeTab === 'dashboard' && <>
             {/* Dashboard Stats */}
             <section className="a2z-stats-section">
                 <div className="glass-card" style={{ padding: '2rem', display: 'flex', alignItems: 'center', gap: '2rem', background: 'var(--bg-card)', flex: '1 1 350px', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)' }}>
@@ -633,35 +686,55 @@ const A2ZDsaSheet = () => {
                 </div>
             </section>
 
-            {/* Tabs View Selector */}
-            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', borderBottom: '1px solid #dfcfc0', paddingBottom: '0.5rem' }}>
-                <button 
-                    onClick={() => setActiveTab('checklist')} 
-                    style={{
-                        display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', 
-                        border: 'none', background: 'none', cursor: 'pointer', 
-                        fontWeight: 700, fontSize: '0.95rem', color: activeTab === 'checklist' ? '#50182a' : '#725b61',
-                        borderBottom: activeTab === 'checklist' ? '2px solid #50182a' : 'none',
-                        transition: 'all 0.2s'
-                    }}
-                >
-                    <List size={18} />
-                    Checklist
-                </button>
-                <button 
-                    onClick={() => setActiveTab('heatmap')} 
-                    style={{
-                        display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', 
-                        border: 'none', background: 'none', cursor: 'pointer', 
-                        fontWeight: 700, fontSize: '0.95rem', color: activeTab === 'heatmap' ? '#50182a' : '#725b61',
-                        borderBottom: activeTab === 'heatmap' ? '2px solid #50182a' : 'none',
-                        transition: 'all 0.2s'
-                    }}
-                >
-                    <Calendar size={18} />
-                    Activity Heatmap
-                </button>
-            </div>
+                <section className="a2z-topic-progress">
+                    <h2>Topic progress</h2>
+                    <div className="a2z-topic-grid">
+                        {topicProgress.map(topic => {
+                            const percent = Math.round(topic.completed / topic.total * 100);
+                            const lcTotal = topic.lcQuestions.size;
+                            const lcDone = [...topic.lcQuestions.values()].filter(Boolean).length;
+                            return <button type="button" key={topic.name}
+                                className={'a2z-topic-card' + (percent === 100 ? ' complete' : '')}
+                                onClick={() => {
+                                    setActiveCategory(topic.name);
+                                    setSearchQuery('');
+                                    setStatusFilter('all');
+                                    setActiveTab('checklist');
+                                }}>
+                                <span className="a2z-topic-heading"><strong>{topic.name}</strong><b>{percent}%</b></span>
+                                <span className="a2z-topic-bar" role="progressbar" aria-label={topic.name + ' progress'}
+                                    aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+                                    <span style={{ width: percent + '%' }} />
+                                </span>
+                                <span className="a2z-topic-detail">{topic.completed} / {topic.total} videos completed</span>
+                                <span className="a2z-topic-times">
+                                    <span>Done <b>{formatDurationSummary(topic.watchedTime)}</b></span>
+                                    <span>Left <b>{formatDurationSummary(topic.remainingTime)}</b></span>
+                                </span>
+                                <span className="a2z-topic-lc">
+                                    <strong>LeetCode</strong>
+                                    <span className="a2z-lc-counts"><span>{lcDone} done</span><span>{lcTotal - lcDone} left</span><span>{lcTotal} total</span></span>
+                                </span>
+                            </button>;
+                        })}
+                    </div>
+                </section>
+
+                <section className="a2z-dashboard-achievements">
+                    <h2>Achievements</h2>
+                    <div className="a2z-dashboard-badges">{BADGES.map(badge => {
+                        const Icon = badge.icon;
+                        const earned = pct >= badge.threshold;
+                        return <article key={badge.id} className={`achievement-badge tier-${badge.tier} ${earned ? 'earned' : 'locked'}`}>
+                            <div className="achievement-emblem"><Icon size={23} /></div>
+                            <div className="achievement-copy"><div className="achievement-tier">{badge.tier}</div>
+                                <h4>{badge.title}</h4><p>{badge.desc}</p>
+                                <span className="achievement-state">{earned ? 'Earned' : 'Locked'}</span>
+                            </div>
+                        </article>;
+                    })}</div>
+                </section>
+            </>}
 
             {/* Checklist View */}
             {activeTab === 'checklist' && (

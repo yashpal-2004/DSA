@@ -90,3 +90,42 @@
     line-height: 1.4;
     white-space: nowrap;
 }
+
+.a2z-dashboard-tab {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .75rem 1.5rem; border: 0; background: transparent;
+    color: var(--text-muted); font-weight: 700; cursor: pointer;
+}
+.a2z-dashboard-tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
+.a2z-dashboard-achievements { margin-top: 1.5rem; }
+.a2z-dashboard-achievements h2 { font-size: 1.3rem; margin-bottom: .75rem; }
+.a2z-dashboard-badges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: .7rem; }
+
+.a2z-topic-progress { margin-top: 1.5rem; }
+.a2z-topic-progress h2 { font-size: 1.3rem; margin-bottom: .75rem; }
+.a2z-topic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: .75rem; }
+.a2z-topic-card {
+    display: flex; flex-direction: column; gap: .65rem; text-align: left;
+    padding: 1rem; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--bg-card); color: var(--text-main); cursor: pointer;
+}
+.a2z-topic-card:hover, .a2z-topic-card:focus-visible { border-color: var(--primary); }
+.a2z-topic-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.a2z-topic-heading b { color: var(--primary); font-size: .85rem; }
+.a2z-topic-bar { height: 7px; background: #e5d9d0; border-radius: 99px; overflow: hidden; }
+.a2z-topic-bar > span { display: block; height: 100%; background: var(--primary); border-radius: inherit; }
+.a2z-topic-card.complete .a2z-topic-bar > span { background: #41946b; }
+.a2z-topic-detail { color: var(--text-muted); font-size: .78rem; }
+
+.a2z-topic-times { display: flex; flex-wrap: wrap; gap: .4rem; }
+.a2z-topic-times > span {
+    display: inline-flex; gap: .35rem; padding: .25rem .5rem;
+    background: #e3efe5; color: #286343; border-radius: 6px; font-size: .75rem;
+}
+.a2z-topic-times > span:last-child { background: #f3e4d4; color: #815026; }
+
+.a2z-topic-lc { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem; border-top: 1px solid var(--border); padding-top: .55rem; font-size: .75rem; color: var(--text-muted); }
+.a2z-topic-lc strong { color: var(--primary); }
+
+.a2z-lc-counts { display: inline-flex; flex-wrap: wrap; gap: .35rem; }
+.a2z-lc-counts > span + span { border-left: 1px solid var(--border); padding-left: .35rem; }
