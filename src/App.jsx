@@ -55,16 +55,24 @@ function GlobalTargetWidget({ topics }) {
       return;
     }
 
-    const header = document.querySelector('.study-workspace .container > header');
-    if (!header) {
-      setTargetSlot(null);
-      return;
-    }
-    const slot = document.createElement('div');
-    slot.className = 'workspace-target-slot';
-    header.appendChild(slot);
-    setTargetSlot(slot);
-    return () => slot.remove();
+    let slot = null;
+    const attach = () => {
+      if (slot) return;
+      const header = document.querySelector('.study-workspace .container > header');
+      if (!header) return;
+      slot = document.createElement('div');
+      slot.className = 'workspace-target-slot';
+      header.appendChild(slot);
+      setTargetSlot(slot);
+    };
+    setTargetSlot(null);
+    attach();
+    const observer = new MutationObserver(attach);
+    if (!slot) observer.observe(document.querySelector('.study-workspace') || document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      slot?.remove();
+    };
   }, [pathname]);
 
   return targetSlot ? createPortal(

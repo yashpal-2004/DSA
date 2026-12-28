@@ -1,3 +1,5 @@
+import A2ZMatchBadge, { isA2ZMatch } from './A2ZMatchBadge';
+import LaterButton from './LaterButton';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
@@ -14,6 +16,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
     const [searchMode, setSearchMode] = useState('id'); // 'id' | 'title'
     const [difficultyFilter, setDifficultyFilter] = useState('All');
     const [statusFilter, setStatusFilter] = useState('All');
+    const [a2zOnly, setA2zOnly] = useState(false);
     const [sortOrder, setSortOrder] = useState('default');
 
     useEffect(() => {
@@ -61,7 +64,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
                     statusFilter === 'Unsolved' ? !q.solved :
                         statusFilter === 'Bookmarked' ? q.bookmarked :
                             statusFilter === 'With Comments' ? (q.comment?.trim()?.length > 0) : true);
-            return matchesSearch && matchesDifficulty && matchesStatus;
+            return matchesSearch && matchesDifficulty && matchesStatus && (!a2zOnly || isA2ZMatch(q.id, topic.id));
         });
 
         const sorted = [...filtered];
@@ -79,7 +82,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
             default: break;
         }
         return sorted;
-    }, [topic, searchTerm, difficultyFilter, statusFilter, sortOrder]);
+    }, [topic, searchTerm, searchMode, difficultyFilter, statusFilter, sortOrder, a2zOnly]);
 
     if (!topic) return <div className="loader-container">Topic not found</div>;
 
@@ -88,7 +91,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
 
     const resetFilters = () => {
         setSearchTerm(''); setSearchMode('id'); setDifficultyFilter('All');
-        setStatusFilter('All'); setSortOrder('default');
+        setStatusFilter('All'); setSortOrder('default'); setA2zOnly(false);
     };
 
     return (
@@ -129,6 +132,8 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
                     <option value="title-az">Title A–Z</option><option value="title-za">Title Z–A</option>
                     <option value="date-newest">Newest solved</option><option value="date-oldest">Oldest solved</option>
                 </select>
+                {!isGfgOrigin && <button type="button" className="topic-a2z-filter" aria-pressed={a2zOnly}
+                    onClick={() => setA2zOnly(value => !value)}>A2Z only</button>}
                 <button className="topic-reset" onClick={resetFilters}>Reset</button>
             </section>
             <div className="topic-list-heading"><h2>Problems</h2><span>{filteredQuestions.length} shown</span></div>
@@ -138,13 +143,14 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
                         onClick={() => onToggleSolved(topic.id, q.id)} aria-pressed={!!q.solved}
                         aria-label={(q.solved ? 'Mark unsolved: ' : 'Mark solved: ') + q.title}><CheckCircle size={21} /></button>
                     <div className="topic-problem-main">
-                        <div className="topic-problem-meta"><span>#{q.id}</span>{q.tag && <span className="topic-tag">{q.tag}</span>}</div>
+                        <div className="topic-problem-meta"><span>#{q.id}</span><A2ZMatchBadge id={q.id} topicId={topic.id} />{q.tag && <span className="topic-tag">{q.tag}</span>}</div>
                         <h3>{q.leetcodeLink ? <a href={q.leetcodeLink} target="_blank" rel="noopener noreferrer">{q.title} <ExternalLink size={14} /></a> : q.title}</h3>
                         <NotePreview text={q.comment} />
                         {q.solved && q.solvedAt && <div className="topic-date"><CalendarCheck2 size={14} /> {new Date(q.solvedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div>}
                     </div>
                     <span className={'badge badge-' + (q.difficulty || 'Easy').toLowerCase()}>{q.difficulty || 'Easy'}</span>
                     <div className="topic-actions">
+                        <LaterButton topicId={topic.id} questionId={q.id} />
                         <button onClick={() => openCommentModal(q)} aria-label={'Edit note for ' + q.title} title="Edit note"><MessageCircle size={18} /></button>
                         <button className={q.bookmarked ? 'is-starred' : ''} onClick={() => onToggleBookmark(topic.id, q.id)}
                             aria-pressed={!!q.bookmarked} aria-label={'Toggle bookmark for ' + q.title} title="Toggle bookmark"><Bookmark size={18} fill={q.bookmarked ? 'currentColor' : 'none'} /></button>

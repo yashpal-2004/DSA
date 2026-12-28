@@ -10,7 +10,7 @@
 .analytics-card-title, .analytics-progress { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .analytics-card-title h3 { color: var(--text-main); font-size: 1.1rem; font-weight: 700; }
 .analytics-open { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 7px; color: var(--primary); }
-.analytics-card:hover .analytics-open { background: #f3e5e4; }
+
 .analytics-progress { font-size: .8rem; color: var(--text-muted); margin: .55rem 0 .3rem; }
 .analytics-progress strong { color: var(--primary); }
 .analytics-track { height: 5px; border-radius: 99px; background: #eaded5; overflow: hidden; }
@@ -163,3 +163,19 @@
 :root .study-workspace .analytics-card.mastery-complete .analytics-track span { background: #a4d9ae; }
 :root .study-workspace .analytics-card.mastery-complete .analytics-open { color: #d0f8d7; border-color: #a4d9ae80; }
 :root .study-workspace .analytics-card.mastery-complete:hover { border-color: #bce4c6; }
+
+:root .study-workspace .analytics-card .mastery-card-actions .analytics-open {
+    background: #ffffff14;
+    color: #fff1d9;
+    border-color: #ffffff55;
+}
+:root .study-workspace .analytics-card .mastery-card-actions .analytics-open:hover,
+:root .study-workspace .analytics-card .mastery-card-actions .analytics-open:focus-visible {
+    background: #fff1d9;
+    color: #502033;
+    border-color: #fff1d9;
+}
+:root .study-workspace .analytics-card .mastery-card-actions .analytics-open:focus-visible {
+    outline: 2px solid #fff1d9;
+    outline-offset: 3px;
+}

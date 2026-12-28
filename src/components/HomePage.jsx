@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom';
+import A2ZMatchBadge from './A2ZMatchBadge';
+import LaterButton from './LaterButton';
 import Dashboard from './Dashboard';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useState } from 'react';
@@ -89,6 +92,9 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
                     <div className="home-kicker"><span /> AlgoAtlas / Study overview</div>
                     <h1>Progress overview</h1>
                     <p>Your DSA study journey, one problem at a time.</p>
+                    <Link className="home-all-questions" to="/leetcode">
+                        <Layers3 size={17} /> View all {totalQuestions} questions <ArrowRight size={16} />
+                    </Link>
                     <div className="home-progress">
                         <div className="home-progress-label"><span>Overall completion</span><strong>{overallProgress}%</strong></div>
                         <div className="home-progress-track"><div style={{ width: `${overallProgress}%` }} /></div>
@@ -149,6 +155,7 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
                                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                             <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{q.title}</span>
+                                            <A2ZMatchBadge id={q.id} topicId={q.topicId} />
                                         </div>
                                         <NotePreview text={q.comment} />
                                     </div>
@@ -171,6 +178,7 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
                                         >
                                             <MessageCircle size={22} color={(q.comment?.trim()?.length > 0) ? 'var(--primary)' : '#cbb8aa'} fill={(q.comment?.trim()?.length > 0) ? 'var(--primary)20' : 'none'} strokeWidth={2.5} />
                                         </button>
+                                        <LaterButton topicId={q.topicId} questionId={q.id} />
                                         <button
                                             onClick={(e) => { e.stopPropagation(); onToggleBookmark(q.topicId, q.id); }}
                                             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}

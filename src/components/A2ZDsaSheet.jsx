@@ -1,3 +1,5 @@
+import A2ZActivity from './A2ZActivity';
+import './A2ZBadges.css';
 import StudyLoader from './StudyLoader';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -8,7 +10,7 @@ import {
     Target, Trophy, Search, Play, CheckCircle, 
     ExternalLink, RotateCcw, Award, Calendar, List, History, ChevronDown,
     X, Sparkles, Film, ArrowLeft, Check, Flame,
-    ArrowRight, Bookmark, Zap, Cpu, Crown
+    ArrowRight, Bookmark, Zap, Cpu, Crown, Footprints, Medal, CalendarCheck, CircleGauge, Mountain, CircuitBoard, Gem
 } from 'lucide-react';
 import { videosData } from '../data/a2zData';
 import { getLeetCodeNumber } from '../data/a2zLeetcodeMap';
@@ -77,22 +79,14 @@ const processedVideos = videosData.map((v, index) => ({
 
 // Achievement badges definitions
 const BADGES = [
-    { id: 'first_step', title: 'First Step', desc: 'Any progress made', threshold: 0.01, tier: 'bronze', icon: ArrowRight },
-    { id: 'dedicated', title: 'Dedicated', desc: '10% of course time watched', threshold: 10, tier: 'bronze', icon: Bookmark },
-    { id: 'consistent', title: 'Consistent', desc: '25% of course time watched', threshold: 25, tier: 'silver', icon: Zap },
-    { id: 'halfway_hero', title: 'Halfway Hero', desc: '50% of course time watched', threshold: 50, tier: 'gold', icon: Target },
-    { id: 'grinder', title: 'Grinder', desc: '75% of course time watched', threshold: 75, tier: 'gold', icon: Flame },
-    { id: 'algorithm_pro', title: 'Algorithm Pro', desc: '90% of course time watched', threshold: 90, tier: 'platinum', icon: Cpu },
-    { id: 'dsa_master', title: 'DSA Master', desc: 'Full A2Z course completed', threshold: 100, tier: 'diamond', icon: Crown }
+    { id: 'first_step', title: 'First Step', desc: 'Any progress made', threshold: 0.01, tier: 'bronze', icon: Footprints },
+    { id: 'dedicated', title: 'Dedicated', desc: '10% of course time watched', threshold: 10, tier: 'bronze', icon: Medal },
+    { id: 'consistent', title: 'Consistent', desc: '25% of course time watched', threshold: 25, tier: 'silver', icon: CalendarCheck },
+    { id: 'halfway_hero', title: 'Halfway Hero', desc: '50% of course time watched', threshold: 50, tier: 'gold', icon: CircleGauge },
+    { id: 'grinder', title: 'Grinder', desc: '75% of course time watched', threshold: 75, tier: 'gold', icon: Mountain },
+    { id: 'algorithm_pro', title: 'Algorithm Pro', desc: '90% of course time watched', threshold: 90, tier: 'platinum', icon: CircuitBoard },
+    { id: 'dsa_master', title: 'DSA Master', desc: 'Full A2Z course completed', threshold: 100, tier: 'diamond', icon: Gem }
 ];
-
-const tierStyles = {
-    bronze: { border: '#b45309', bg: '#fffbeb', text: '#b45309', borderLight: '#fed7aa' },
-    silver: { border: '#475569', bg: '#f5eee5', text: '#475569', borderLight: '#dfcfc0' },
-    gold: { border: '#a16207', bg: '#fefcbf', text: '#a16207', borderLight: '#fef08a' },
-    platinum: { border: '#0369a1', bg: '#f0f9ff', text: '#0369a1', borderLight: '#bae6fd' },
-    diamond: { border: '#6b21a8', bg: '#faf5ff', text: '#6b21a8', borderLight: '#e9d5ff' }
-};
 
 const CATEGORIES = [
     'All',
@@ -582,10 +576,7 @@ const A2ZDsaSheet = () => {
         <div className="container" style={{ paddingTop: '1.5rem', paddingBottom: '5rem', minHeight: '100vh', boxSizing: 'border-box' }}>
             {/* Header */}
             <header style={{ marginBottom: '2rem', position: 'relative' }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.75rem', background: '#f3e5e4', color: '#50182a', padding: '0.5rem 1.25rem', borderRadius: '2rem', fontWeight: 800, fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.75rem', border: '1px solid #e8d3d0' }}>
-                    <Target size={16} />
-                    Striver's A2Z Sheet
-                </div>
+                <div className="a2z-header-badge"><Target size={14} /> Striver's A2Z </div>
                 <h1 className="section-title">A2Z DSA Course</h1>
                 <p style={{ color: 'var(--text-muted)' }}>Track your course progress and practice by topic.</p>
             </header>
@@ -1065,81 +1056,16 @@ const A2ZDsaSheet = () => {
                                 {BADGES.map(badge => {
                                     const isUnlocked = pct >= badge.threshold;
                                     const IconComponent = badge.icon;
-                                    const style = tierStyles[badge.tier];
-                                    
-                                    return (
-                                        <div 
-                                            key={badge.id}
-                                            style={{
-                                                display: 'flex', 
-                                                alignItems: 'center', 
-                                                gap: '1rem',
-                                                padding: '0.85rem 1rem', 
-                                                borderRadius: '1rem',
-                                                background: 'var(--bg-card)',
-                                                border: isUnlocked ? `1px solid ${style.borderLight}` : '1px solid #eee3d8',
-                                                boxShadow: isUnlocked ? '0 4px 15px rgba(0, 0, 0, 0.02)' : 'none',
-                                                opacity: isUnlocked ? 1 : 0.6,
-                                                transition: 'all 0.3s'
-                                            }}
-                                        >
-                                            {/* Badge Icon circle */}
-                                            <div style={{
-                                                width: '46px', 
-                                                height: '46px', 
-                                                borderRadius: '50%',
-                                                background: isUnlocked ? style.bg : '#f5eee5',
-                                                border: isUnlocked ? `1.5px solid ${style.borderLight}` : '1.5px solid #dfcfc0',
-                                                display: 'flex', 
-                                                alignItems: 'center', 
-                                                justifyContent: 'center',
-                                                color: isUnlocked ? style.text : '#987e79',
-                                                flexShrink: 0
-                                            }}>
-                                                <IconComponent size={20} />
-                                            </div>
-                                            
-                                            <div style={{ flex: 1, minWidth: 0 }}>
-                                                {/* Tier Pill */}
-                                                <span style={{
-                                                    display: 'inline-block',
-                                                    fontSize: '0.55rem',
-                                                    fontWeight: 800,
-                                                    textTransform: 'uppercase',
-                                                    padding: '0.1rem 0.4rem',
-                                                    borderRadius: '100px',
-                                                    background: isUnlocked ? style.bg : '#eee3d8',
-                                                    color: isUnlocked ? style.text : '#725b61',
-                                                    marginBottom: '0.2rem'
-                                                }}>
-                                                    {badge.tier}
-                                                </span>
-                                                
-                                                <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-main)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{badge.title}</div>
-                                                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }} title={badge.desc}>{badge.desc}</div>
-                                                
-                                                {/* Status label */}
-                                                <div style={{ 
-                                                    display: 'flex', 
-                                                    alignItems: 'center', 
-                                                    gap: '0.2rem', 
-                                                    marginTop: '0.3rem',
-                                                    fontSize: '0.65rem',
-                                                    fontWeight: 700,
-                                                    color: isUnlocked ? '#16a34a' : '#987e79'
-                                                }}>
-                                                    {isUnlocked ? (
-                                                        <>
-                                                            <Check size={10} strokeWidth={4} />
-                                                            <span>Earned</span>
-                                                        </>
-                                                    ) : (
-                                                        <span>Locked</span>
-                                                    )}
-                                                </div>
-                                            </div>
+                                    return <div key={badge.id}
+                                        className={`achievement-badge tier-${badge.tier} ${isUnlocked ? 'earned' : 'locked'}`}>
+                                        <div className="achievement-emblem"><IconComponent size={23} strokeWidth={2} /></div>
+                                        <div className="achievement-copy">
+                                            <div className="achievement-tier">{badge.tier}</div>
+                                            <h4>{badge.title}</h4>
+                                            <p>{badge.desc}</p>
+                                            <span className="achievement-state">{isUnlocked ? <><Check size={12} /> Earned</> : 'Locked'}</span>
                                         </div>
-                                    );
+                                    </div>;
                                 })}
                             </div>
                         </aside>
@@ -1147,154 +1073,7 @@ const A2ZDsaSheet = () => {
                 </div>
             )}
 
-            {/* Heatmap View */}
-            {activeTab === 'heatmap' && (
-                <>
-                    <div className="glass-card" style={{ padding: '2rem', background: 'var(--bg-card)', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)', overflowX: 'auto', marginBottom: '2.5rem' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', minWidth: '800px', borderBottom: '1px solid #eee3d8', paddingBottom: '1rem' }}>
-                            <div style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--text-main)' }}>
-                                {activityStats.totalSubmissions} <span style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.9rem' }}>submissions in the past one year</span>
-                            </div>
-                            <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-                                <span>Total active days: {activityStats.activeDaysCount}</span>
-                                <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                                    <Flame size={15} fill="#f59e0b" /> Current: {activityStats.currentStreak}
-                                </span>
-                                <span>Max streak: {activityStats.maxStreak}</span>
-                            </div>
-                        </div>
-
-                        {/* Rendering pure CSS Grid heatmap grid like ActivityTracker.jsx */}
-                        <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', paddingBottom: '1rem', minWidth: '900px' }}>
-                            {/* Day labels column */}
-                            <div style={{ display: 'flex', flexDirection: 'column', paddingRight: '10px', width: '25px', height: '88px', fontSize: '0.65rem', color: 'var(--text-muted)', position: 'relative', flexShrink: 0 }}>
-                                <div style={{ position: 'absolute', top: '13px' }}>Mon</div>
-                                <div style={{ position: 'absolute', top: '39px' }}>Wed</div>
-                                <div style={{ position: 'absolute', top: '65px' }}>Fri</div>
-                            </div>
-
-                            {/* Month grids */}
-                            <div style={{ display: 'flex', gap: '16px' }}>
-                                {heatmapMonths.map((month) => (
-                                    <div key={`${month.name}-${month.year}`} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                        {/* Grid of columns for this month */}
-                                        <div style={{ display: 'flex', gap: '3px' }}>
-                                            {month.weeks.map((week, wIdx) => (
-                                                <div key={wIdx} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                                    {week.map((day, dIdx) => {
-                                                        if (!day) {
-                                                            return (
-                                                                <div 
-                                                                    key={dIdx} 
-                                                                    style={{ width: '10px', height: '10px', background: 'transparent' }} 
-                                                                />
-                                                            );
-                                                        }
-                                                        return (
-                                                            <div 
-                                                                key={dIdx}
-                                                                style={{ 
-                                                                    width: '10px', 
-                                                                    height: '10px', 
-                                                                    background: getHeatColor(day.count), 
-                                                                    borderRadius: '2px'
-                                                                }}
-                                                                title={`${day.date}: ${day.count} videos completed`}
-                                                            />
-                                                        );
-                                                    })}
-                                                </div>
-                                            ))}
-                                        </div>
-                                        
-                                        {/* Month label centered */}
-                                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'center' }}>
-                                            {month.name}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Legend */}
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: 'auto', marginBottom: '0.5rem', marginLeft: '2rem', flexShrink: 0 }}>
-                                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>Less</span>
-                                {[0, 1, 2, 4, 6].map(level => (
-                                    <div key={level} style={{ width: '10px', height: '10px', borderRadius: '2px', background: getHeatColor(level) }}></div>
-                                ))}
-                                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>More</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Timeline Logs */}
-                    <div style={{ position: 'relative', paddingLeft: '2rem', marginTop: '1rem' }}>
-                        {/* Vertical Timeline Bar */}
-                        <div style={{ position: 'absolute', left: '7px', top: '10px', bottom: '0', width: '2px', background: 'linear-gradient(to bottom, var(--primary), var(--bg-dark) 80%)', borderRadius: '4px' }}></div>
-
-                        {groupedLogs.length === 0 ? (
-                            <div className="glass-card" style={{ padding: '4rem 2rem', textAlign: 'center', background: 'var(--bg-card)' }}>
-                                <History size={60} style={{ opacity: 0.1, marginBottom: '1.5rem' }} />
-                                <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>No Submissions Yet</h3>
-                                <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem' }}>Mark your first video completed to start the logs!</p>
-                            </div>
-                        ) : (
-                            groupedLogs.map((group, idx) => (
-                                <div key={group.dateStr} style={{ marginBottom: '3rem', position: 'relative' }}>
-                                    {/* Circle Bullet */}
-                                    <div style={{
-                                        position: 'absolute',
-                                        left: '-23px',
-                                        top: '8px',
-                                        width: '16px',
-                                        height: '16px',
-                                        borderRadius: '50%',
-                                        background: 'var(--bg-card)',
-                                        border: `3px solid ${idx === 0 ? 'var(--primary)' : 'var(--border)'}`,
-                                        zIndex: 1,
-                                        boxShadow: idx === 0 ? '0 0 15px rgba(59, 130, 246, 0.2)' : 'none'
-                                    }}></div>
-
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                                            <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>{group.dateStr}</span>
-                                            <div style={{ padding: '4px 12px', background: '#f3e5e4', color: '#70283b', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 800, border: '1px solid #e8d3d0' }}>
-                                                {group.submissions.length} Video{group.submissions.length !== 1 ? 's' : ''} Completed
-                                            </div>
-                                        </div>
-
-                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1rem' }}>
-                                            {group.submissions.map((sub, i) => (
-                                                <div
-                                                    key={`${sub.videoId}-${i}`}
-                                                    className="glass-card"
-                                                    style={{ padding: '1rem 1.25rem', borderLeft: '4px solid #70283b', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', background: 'var(--bg-card)' }}
-                                                >
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
-                                                        <div style={{ padding: '6px', background: '#f3e5e4', borderRadius: '8px', color: '#70283b', flexShrink: 0 }}>
-                                                            <Check size={16} strokeWidth={3} />
-                                                        </div>
-                                                        <div style={{ minWidth: 0 }}>
-                                                            <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={sub.title}>{sub.title}</div>
-                                                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
-                                                                {getCategory(sub.title)}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
-                                                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700 }}>
-                                                            {formatSubmissionTime(sub.timestamp)}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            ))
-                        )}
-                    </div>
-                </>
-            )}
+            {activeTab === 'heatmap' && <A2ZActivity submissions={submissionsList} />}
 
             {activeVideo && createPortal(
                 <div

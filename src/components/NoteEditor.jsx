@@ -1,5 +1,6 @@
+import { createPortal } from 'react-dom';
 import React, { useRef, useState } from 'react';
-import { Bold, Italic, Heading2, List, ListOrdered, Code, SquareCode, TextQuote, Eye, Pencil } from 'lucide-react';
+import { Bold, Italic, Heading2, List, ListOrdered, Code, SquareCode, TextQuote, Eye, Pencil, Link2 } from 'lucide-react';
 import './NoteEditor.css';
 import { useNoteSuggestions } from './NoteSuggestions';
 
@@ -7,12 +8,23 @@ const tick = String.fromCharCode(96);
 const fence = tick.repeat(3);
 
 function inline(text) {
-    const parts = text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*)/g);
+    const parts = text.split(/(\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*)/g);
     return parts.map((part, i) => {
+        const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+        if (link) return <a key={i} href={link[2]} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()}>{link[1]}</a>;
         if (part.startsWith('**') && part.endsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;
         if (part.startsWith(tick) && part.endsWith(tick)) return <code key={i}>{part.slice(1, -1)}</code>;
         if (part.startsWith('*') && part.endsWith('*')) return <em key={i}>{part.slice(1, -1)}</em>;
         return <React.Fragment key={i}>{part}</React.Fragment>;
+    });
+}
+
+function PythonText({ text }) {
+    const tokens = text.split(/(#[^\n]*|"(?:\\.|[^"\n])*"|'(?:\\.|[^'\n])*'|\b(?:def|class|return|if|elif|else|for|while|in|import|from|as|try|except|finally|with|pass|break|continue|and|or|not|is|None|True|False|lambda|yield|async|await)\b|\b\d+(?:\.\d+)?\b)/g);
+    return tokens.map((token, index) => {
+        const kind = token.startsWith('#') ? 'comment' : /^["']/.test(token) ? 'string' :
+            /^\d/.test(token) ? 'number' : /^(def|class|return|if|elif|else|for|while|in|import|from|as|try|except|finally|with|pass|break|continue|and|or|not|is|None|True|False|lambda|yield|async|await)$/.test(token) ? 'keyword' : '';
+        return kind ? <span key={index} className={'python-token-' + kind}>{token}</span> : token;
     });
 }
 
@@ -26,7 +38,7 @@ export function NoteContent({ text = '' }) {
             i++;
             while (i < lines.length && !lines[i].trim().startsWith(fence)) code.push(lines[i++]);
             if (i < lines.length) i++;
-            blocks.push(<pre key={i}><code>{code.join('\n')}</code></pre>);
+            blocks.push(<pre key={i} className="python-code-block"><code><PythonText text={code.join('\n')} /></code></pre>);
         } else if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
             const ordered = /^\s*\d+\./.test(line);
             const pattern = ordered ? /^\s*\d+\.\s+/ : /^\s*[-*]\s+/;
@@ -62,10 +74,14 @@ function serializeNote(root) {
         if (node.nodeType !== Node.ELEMENT_NODE) return '';
         const tag = node.tagName.toLowerCase();
         const children = Array.from(node.childNodes).map(read).join('');
+        if (tag === 'a') {
+            const href = node.getAttribute('href') || '';
+            return /^https?:\/\//i.test(href) ? '[' + children + '](' + href + ')' : children;
+        }
         if (tag === 'br') return '\n';
         if (tag === 'b' || tag === 'strong') return '**' + children + '**';
         if (tag === 'i' || tag === 'em') return '*' + children + '*';
-        if (tag === 'pre') return fence + '\n' + node.textContent.replace(/\u200b/g, '') + '\n' + fence + '\n';
+        if (tag === 'pre') return fence + 'python\n' + node.textContent.replace(/\u200b/g, '') + '\n' + fence + '\n';
         if (tag === 'code') return tick + children + tick;
         if (tag === 'blockquote') return children.trim().split('\n').map(line => '> ' + line).join('\n') + '\n';
         if (/^h[1-6]$/.test(tag)) return '## ' + children.trim() + '\n';
@@ -81,6 +97,7 @@ function serializeNote(root) {
 }
 
 const tools = [
+    { label: 'Link', icon: Link2, command: 'link' },
     { label: 'Bold', icon: Bold, command: 'bold' },
     { label: 'Italic', icon: Italic, command: 'italic' },
     { label: 'Heading', icon: Heading2, command: 'formatBlock', value: 'h2' },
@@ -110,6 +127,44 @@ const NoteEditor = ({ value = '', onChange }) => {
     const input = useRef(null);
     const suggestions = useNoteSuggestions();
     const [revision, setRevision] = useState(0);
+    const [linkOpen, setLinkOpen] = useState(false);
+    const [linkUrl, setLinkUrl] = useState('');
+    const [linkLabel, setLinkLabel] = useState('');
+    const [linkError, setLinkError] = useState('');
+    const linkRange = useRef(null);
+    const [pythonOpen, setPythonOpen] = useState(false);
+    const [pythonCode, setPythonCode] = useState('');
+    const savedRange = useRef(null);
+    const openPython = () => {
+        const selection = window.getSelection();
+        savedRange.current = selection?.rangeCount && input.current?.contains(selection.anchorNode)
+            ? selection.getRangeAt(0).cloneRange() : null;
+        setPythonCode(savedRange.current?.toString() || '');
+        setPythonOpen(true);
+    };
+    const insertPython = () => {
+        const el = input.current;
+        if (!el) return;
+        el.focus();
+        const pre = document.createElement('pre');
+        const code = document.createElement('code');
+        code.textContent = pythonCode;
+        pre.appendChild(code);
+        const range = savedRange.current;
+        if (range && el.contains(range.commonAncestorContainer)) {
+            range.deleteContents();
+            range.insertNode(pre);
+            range.setStartAfter(pre);
+            range.collapse(true);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+        } else {
+            el.appendChild(pre);
+        }
+        onChange(serializeNote(el));
+        setPythonOpen(false);
+    };
     const [preview, setPreview] = useState(() => Boolean(value.trim()));
     const insertSuggestion = suggestion => {
         onChange(suggestion.text);
@@ -119,6 +174,17 @@ const NoteEditor = ({ value = '', onChange }) => {
     const apply = tool => {
         const el = input.current;
         if (!el) return;
+        if (tool.command === 'link') {
+            const selection = window.getSelection();
+            linkRange.current = selection?.rangeCount && el.contains(selection.anchorNode)
+                ? selection.getRangeAt(0).cloneRange() : null;
+            setLinkLabel(linkRange.current?.toString() || '');
+            setLinkUrl('');
+            setLinkError('');
+            setLinkOpen(true);
+            return;
+        }
+        if (tool.label === 'Code block') { openPython(); return; }
         el.focus();
         if (tool.command === 'inlineCode') {
             const selection = window.getSelection();
@@ -138,11 +204,34 @@ const NoteEditor = ({ value = '', onChange }) => {
         }
         onChange(serializeNote(el));
     };
+    const insertLink = event => {
+        event.preventDefault();
+        const url = linkUrl.trim();
+        try {
+            const parsed = new URL(url);
+            if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error();
+        } catch {
+            setLinkError('Enter a valid https:// or http:// URL.');
+            return;
+        }
+        const el = input.current;
+        if (!el) return;
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.textContent = linkLabel.trim() || url;
+        const range = linkRange.current;
+        if (range && el.contains(range.commonAncestorContainer)) {
+            range.deleteContents();
+            range.insertNode(anchor);
+        } else el.appendChild(anchor);
+        onChange(serializeNote(el));
+        setLinkOpen(false);
+    };
     return <div className="note-editor">
         <div className="note-editor-top">
             <div className="note-editor-tools" aria-label="Text formatting">
-                {tools.map(tool => <button key={tool.label} type="button" disabled={preview} title={tool.label}
-                    aria-label={tool.label} onMouseDown={e => e.preventDefault()} onClick={() => apply(tool)}><tool.icon size={16} /></button>)}
+                {tools.map(tool => <button key={tool.label} type="button" disabled={preview} title={tool.label === 'Code block' ? 'Python code block' : tool.label}
+                    aria-label={tool.label === 'Code block' ? 'Python code block' : tool.label} onMouseDown={e => e.preventDefault()} onClick={() => apply(tool)}><tool.icon size={16} /></button>)}
             </div>
             <button type="button" className="note-preview-toggle" aria-pressed={preview} onClick={() => setPreview(!preview)}>
                 {preview ? <Pencil size={15} /> : <Eye size={15} />}{preview ? 'Edit' : 'Preview'}
@@ -151,6 +240,39 @@ const NoteEditor = ({ value = '', onChange }) => {
         {preview ? <div className="note-preview"><NoteContent text={value || 'Nothing to preview yet.'} /></div> :
             <EditableNote key={revision} value={value} onChange={onChange} editorRef={input} />}
         <div className="note-editor-hint">{preview ? 'Previewing your saved note. Select Edit to make changes.' : 'Select text or use the toolbar to format it.'}</div>
+        {linkOpen && createPortal(
+            <div className="note-link-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setLinkOpen(false); }}>
+                <form className="note-link-dialog" role="dialog" aria-modal="true" aria-label="Insert link"
+                    onSubmit={insertLink} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setLinkOpen(false); } }}>
+                    <h3>Insert link</h3>
+                    <label>Display text<input value={linkLabel} onChange={e => setLinkLabel(e.target.value)} placeholder="Link text" /></label>
+                    <label>URL<input autoFocus value={linkUrl} onChange={e => setLinkUrl(e.target.value)} placeholder="https://example.com" /></label>
+                    {linkError && <p role="alert">{linkError}</p>}
+                    <div className="python-editor-actions">
+                        <button type="button" onClick={() => setLinkOpen(false)}>Cancel</button>
+                        <button type="submit">Add link</button>
+                    </div>
+                </form>
+            </div>, document.body
+        )}
+        {pythonOpen && <div className="python-editor-panel" role="dialog" aria-label="Python code block">
+            <div className="python-editor-heading"><strong>Python code</strong><span>Python</span></div>
+            <textarea autoFocus spellCheck={false} value={pythonCode} onChange={event => setPythonCode(event.target.value)}
+                placeholder="Write Python code here..."
+                onKeyDown={event => {
+                    if (event.key === 'Tab') {
+                        event.preventDefault();
+                        const el = event.currentTarget;
+                        const start = el.selectionStart, end = el.selectionEnd;
+                        setPythonCode(pythonCode.slice(0, start) + '    ' + pythonCode.slice(end));
+                        requestAnimationFrame(() => { el.selectionStart = el.selectionEnd = start + 4; });
+                    }
+                }} />
+            <div className="python-editor-actions">
+                <button type="button" onClick={() => setPythonOpen(false)}>Cancel</button>
+                <button type="button" disabled={!pythonCode.trim()} onClick={insertPython}>Insert code</button>
+            </div>
+        </div>}
         {!preview && !value.trim() && suggestions.length > 0 && <div className="note-suggestions">
             <div className="note-suggestions-heading">Suggested notes <span>Used on 4+ questions</span></div>
             {suggestions.map(suggestion => <button type="button" key={suggestion.text}

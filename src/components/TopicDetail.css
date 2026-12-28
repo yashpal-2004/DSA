@@ -72,3 +72,26 @@
     border-color: #b48289;
     color: #fff3e5;
 }
+
+.topic-a2z-filter {
+    padding: .5rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--primary);
+    font-weight: 700;
+    cursor: pointer;
+}
+.topic-a2z-filter[aria-pressed="true"] { background: var(--primary); color: white; }
+
+.sheet-extra-filters { display: flex; flex-wrap: wrap; gap: .4rem; }
+.sheet-extra-filters button {
+    padding: .45rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--primary);
+    font-weight: 700;
+    cursor: pointer;
+}
+.sheet-extra-filters button[aria-pressed="true"] { background: var(--primary); color: white; }

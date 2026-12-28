@@ -1,3 +1,6 @@
+import A2ZMatchBadge from './A2ZMatchBadge';
+import LaterButton from './LaterButton';
+import { useLater, laterKey } from '../utils/doLater';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -10,13 +13,16 @@ const BookmarkPage = ({ topics, onToggleBookmark, onToggleSolved, onSaveComment 
     const [editing, setEditing] = useState(null);
     const [note, setNote] = useState('');
 
+    const later = useLater();
     const saved = useMemo(() => topics.flatMap(topic =>
-        topic.questions.filter(q => q.bookmarked).map(q => ({ ...q, topicName: topic.topicName, topicId: topic.id }))
-    ), [topics]);
+        topic.questions.filter(q => q.bookmarked || later[laterKey(topic.id, q.id)])
+            .map(q => ({ ...q, topicName: topic.topicName, topicId: topic.id }))
+    ), [topics, later]);
     const withNotes = saved.filter(q => q.comment?.trim()).length;
+    const laterCount = saved.filter(q => later[laterKey(q.topicId, q.id)]).length;
     const query = search.trim().toLowerCase();
     const visible = saved.filter(q =>
-        (filter === 'All' || q.comment?.trim()) &&
+        (filter === 'All' || (filter === 'Notes' && q.comment?.trim()) || (filter === 'Later' && later[laterKey(q.topicId, q.id)])) &&
         (!query || [q.title, q.topicName, String(q.id)].some(value => value?.toLowerCase().includes(query)))
     );
 
@@ -46,13 +52,14 @@ const BookmarkPage = ({ topics, onToggleBookmark, onToggleSolved, onSaveComment 
                 <div className="collection-tabs" aria-label="Filter collection">
                     <button className={filter === 'All' ? 'selected' : ''} aria-pressed={filter === 'All'} onClick={() => setFilter('All')}>All saved <span>{saved.length}</span></button>
                     <button className={filter === 'Notes' ? 'selected' : ''} aria-pressed={filter === 'Notes'} onClick={() => setFilter('Notes')}>With notes <span>{withNotes}</span></button>
+                    <button className={filter === 'Later' ? 'selected' : ''} aria-pressed={filter === 'Later'} onClick={() => setFilter('Later')}>Do later <span>{laterCount}</span></button>
                 </div>
                 <label className="collection-search"><Search size={17} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search saved problems" aria-label="Search saved problems" /></label>
             </div>
             {visible.length ? <div className="collection-grid">
                 {visible.map(q => <article className="collection-card" key={q.topicId + ':' + q.id}>
                     <div className="collection-card-meta">
-                        <Link to={'/topic/' + q.topicId} className="collection-topic">{q.topicName}</Link>
+                        <A2ZMatchBadge id={q.id} topicId={q.topicId} /><Link to={'/topic/' + q.topicId} className="collection-topic">{q.topicName}</Link>
                         <span className={'badge badge-' + (q.difficulty || 'Easy').toLowerCase()}>{q.difficulty || 'Easy'}</span>
                     </div>
                     <h2>{q.leetcodeLink ? <a href={q.leetcodeLink} target="_blank" rel="noopener noreferrer">{q.title} <ExternalLink size={15} /></a> : q.title}</h2>
@@ -61,7 +68,8 @@ const BookmarkPage = ({ topics, onToggleBookmark, onToggleSolved, onSaveComment 
                     <div className="collection-actions">
                         <button className={q.solved ? 'solved' : ''} onClick={() => onToggleSolved(q.topicId, q.id)} aria-pressed={!!q.solved}><CheckCircle2 size={16} /> {q.solved ? 'Solved' : 'Mark solved'}</button>
                         <button onClick={() => editNote(q)}><MessageCircle size={16} /> {q.comment?.trim() ? 'Edit note' : 'Note'}</button>
-                        <button className="remove" onClick={() => onToggleBookmark(q.topicId, q.id)} aria-label={'Remove ' + q.title + ' from collection'} title="Remove from collection"><BookmarkMinus size={17} /></button>
+                        <LaterButton topicId={q.topicId} questionId={q.id} />
+                        {q.bookmarked && <button className="remove" onClick={() => onToggleBookmark(q.topicId, q.id)} aria-label={'Remove ' + q.title + ' from collection'} title="Remove from collection"><BookmarkMinus size={17} /></button>}
                     </div>
                 </article>)}
             </div> : <div className="collection-empty">

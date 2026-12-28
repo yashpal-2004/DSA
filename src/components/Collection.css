@@ -36,3 +36,22 @@
 .collection-dialog-actions { justify-content: flex-end; margin-top: .75rem; }
 .collection-dialog-actions button, .collection-empty button { padding: .5rem .8rem; border-radius: 7px; }
 .collection-dialog-actions button:last-child { background: var(--primary); color: white; }
+
+.later-button {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.later-button:hover, .later-button.is-later {
+    color: var(--primary);
+    background: #f0dedb;
+    border-color: #bc9397;
+}
+.collection-tabs { flex-wrap: wrap; }

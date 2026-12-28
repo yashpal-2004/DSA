@@ -1,3 +1,5 @@
+import A2ZMatchBadge, { isA2ZMatch } from './A2ZMatchBadge';
+import LaterButton from './LaterButton';
 import SheetHero from './SheetHero';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useState, useMemo } from 'react';
@@ -10,6 +12,8 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
 
     // Filter States
     const [difficultyFilter, setDifficultyFilter] = useState('All'); // 'All', 'Easy', 'Medium', 'Hard'
+    const [a2zOnly, setA2zOnly] = useState(false);
+    const [notesOnly, setNotesOnly] = useState(false);
     const [statusFilter, setStatusFilter] = useState('All'); // 'All', 'Solved', 'Unsolved'
     
     // Comment State
@@ -35,6 +39,8 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
 
     const filteredQuestions = useMemo(() => {
         return allQuestions.filter(q => {
+            if (a2zOnly && !isA2ZMatch(q.id, q.topicId)) return false;
+            if (notesOnly && !q.comment?.trim()) return false;
             // Difficulty Filter
             if (difficultyFilter !== 'All' && q.difficulty !== difficultyFilter) return false;
             
@@ -54,7 +60,7 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
             
             return true;
         });
-    }, [allQuestions, difficultyFilter, statusFilter, searchTerm, searchMode]);
+    }, [allQuestions, difficultyFilter, statusFilter, searchTerm, searchMode, a2zOnly, notesOnly]);
 
     const totalSolved = allQuestions.filter(q => q.solved).length;
     const totalQuestions = allQuestions.length;
@@ -139,6 +145,11 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
                     </div>
                 </div>
 
+                <div className="sheet-extra-filters">
+                    <button type="button" aria-pressed={a2zOnly} onClick={() => setA2zOnly(v => !v)}>A2Z only</button>
+                    <button type="button" aria-pressed={notesOnly} onClick={() => setNotesOnly(v => !v)}>Has note</button>
+                </div>
+
                 <div style={{ marginLeft: 'auto', color: '#725b61', fontSize: '0.9rem', fontWeight: 600 }}>
                     Showing <span style={{ color: 'var(--text-main)', fontWeight: 800 }}>{filteredQuestions.length}</span> questions
                 </div>
@@ -180,6 +191,7 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
                                         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                                 <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{q.title}</span>
+                                            <A2ZMatchBadge id={q.id} topicId={q.topicId} />
                                             </div>
                                             <NotePreview text={q.comment} />
                                         </div>
@@ -202,6 +214,7 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
                                             >
                                                 <MessageCircle size={22} color={(q.comment?.trim()?.length > 0) ? 'var(--primary)' : '#cbb8aa'} fill={(q.comment?.trim()?.length > 0) ? 'var(--primary)20' : 'none'} strokeWidth={2.5} />
                                             </button>
+                                            <LaterButton topicId={q.topicId} questionId={q.id} />
                                             <button
                                                 onClick={(e) => { e.stopPropagation(); onToggleBookmark(q.topicId, q.id); }}
                                                 style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}

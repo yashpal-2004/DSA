@@ -236,3 +236,20 @@
     .home-metric { transition: none; }
     .home-metric:hover { transform: none; }
 }
+
+.home-all-questions {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: 1rem;
+    padding: .55rem .85rem;
+    border: 1px solid #d9ae86;
+    border-radius: 8px;
+    background: #f1d3ab;
+    color: #401423;
+    font-size: .85rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+.home-all-questions:hover { background: #fff0d8; }
+.home-all-questions:focus-visible { outline: 2px solid #fff0d8; outline-offset: 3px; }
