@@ -1,5 +1,6 @@
 import { getQuestionStats } from '../utils/questionStats';
 import A2ZMatchBadge, { isA2ZMatch } from './A2ZMatchBadge';
+import A2ZVideoButton from './A2ZVideoButton';
 import LaterButton from './LaterButton';
 import SheetHero from './SheetHero';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
@@ -183,6 +184,7 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
                                         <span className={`badge badge-${q.difficulty?.toLowerCase() || 'easy'}`}>{q.difficulty}</span>
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+                                        <A2ZVideoButton id={q.id} topicId={q.topicId} />
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', borderRight: '1px solid #dfcfc0', paddingRight: '1.25rem' }}>
                                             <button
                                                 onClick={(e) => { e.stopPropagation(); onToggleSolved(q.topicId, q.id); }}

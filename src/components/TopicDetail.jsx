@@ -1,7 +1,8 @@
 import A2ZMatchBadge, { isA2ZMatch } from './A2ZMatchBadge';
+import A2ZVideoButton from './A2ZVideoButton';
 import LaterButton from './LaterButton';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { Search, ChevronLeft, ExternalLink, CheckCircle, Bookmark, Filter, MessageSquare, MessageCircle, X, Send, CalendarCheck2, ArrowUpDown } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -12,23 +13,19 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
     const [searchParams] = useSearchParams();
     const topic = topics.find(t => t.id === id);
 
-    const [searchTerm, setSearchTerm] = useState('');
-    const [searchMode, setSearchMode] = useState('id'); // 'id' | 'title'
+    const [searchTerm, setSearchTerm] = useState(() => searchParams.get('q') || '');
+    const [searchMode, setSearchMode] = useState(() => searchParams.get('m') === 'title' ? 'title' : 'id');
     const [difficultyFilter, setDifficultyFilter] = useState('All');
     const [statusFilter, setStatusFilter] = useState('All');
     const [a2zOnly, setA2zOnly] = useState(false);
     const [sortOrder, setSortOrder] = useState('default');
 
-    useEffect(() => {
-        const queryTerm = searchParams.get('q');
-        const queryMode = searchParams.get('m');
-        if (queryTerm) {
-            setSearchTerm(queryTerm);
-        }
-        if (queryMode === 'id' || queryMode === 'title') {
-            setSearchMode(queryMode);
-        }
-    }, [searchParams]);
+    useLayoutEffect(() => {
+        const queryTerm = searchParams.get('q') || '';
+        const queryMode = searchParams.get('m') === 'title' ? 'title' : 'id';
+        setSearchTerm(queryTerm);
+        setSearchMode(queryMode);
+    }, [id, searchParams]);
 
     useEffect(() => {
         window.scrollTo(0, 0);
@@ -84,6 +81,18 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
         return sorted;
     }, [topic, searchTerm, searchMode, difficultyFilter, statusFilter, sortOrder, a2zOnly]);
 
+    useEffect(() => {
+        const queryTerm = searchParams.get('q');
+        if (!queryTerm || searchParams.get('m') !== 'id') return;
+        const frame = requestAnimationFrame(() => {
+            document.getElementById('question-' + queryTerm.replace(/^#/, ''))?.scrollIntoView({
+                block: 'center',
+                behavior: 'smooth'
+            });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [filteredQuestions, searchParams]);
+
     if (!topic) return <div className="loader-container">Topic not found</div>;
 
     const solvedCount = topic.questions.filter(q => q.solved).length;
@@ -138,7 +147,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
             </section>
             <div className="topic-list-heading"><h2>Problems</h2><span>{filteredQuestions.length} shown</span></div>
             <div className="topic-problems">
-                {filteredQuestions.map(q => <article className="topic-problem" key={q.id}>
+                {filteredQuestions.map(q => <article className="topic-problem" id={"question-" + q.id} key={q.id}>
                     <button className={'topic-solve' + (q.solved ? ' is-solved' : '')}
                         onClick={() => onToggleSolved(topic.id, q.id)} aria-pressed={!!q.solved}
                         aria-label={(q.solved ? 'Mark unsolved: ' : 'Mark solved: ') + q.title}><CheckCircle size={21} /></button>
@@ -150,6 +159,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
                     </div>
                     <span className={'badge badge-' + (q.difficulty || 'Easy').toLowerCase()}>{q.difficulty || 'Easy'}</span>
                     <div className="topic-actions">
+                        <A2ZVideoButton id={q.id} topicId={topic.id} />
                         <LaterButton topicId={topic.id} questionId={q.id} />
                         <button onClick={() => openCommentModal(q)} aria-label={'Edit note for ' + q.title} title="Edit note"><MessageCircle size={18} /></button>
                         <button className={q.bookmarked ? 'is-starred' : ''} onClick={() => onToggleBookmark(topic.id, q.id)}

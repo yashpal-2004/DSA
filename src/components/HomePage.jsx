@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import A2ZMatchBadge from './A2ZMatchBadge';
+import A2ZVideoButton from './A2ZVideoButton';
 import LaterButton from './LaterButton';
 import Dashboard from './Dashboard';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
@@ -153,6 +154,7 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                             <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{q.title}</span>
                                             <A2ZMatchBadge id={q.id} topicId={q.topicId} />
+                                            <A2ZVideoButton id={q.id} topicId={q.topicId} />
                                         </div>
                                         <NotePreview text={q.comment} />
                                     </div>

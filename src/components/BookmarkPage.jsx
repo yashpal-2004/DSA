@@ -1,4 +1,5 @@
 import A2ZMatchBadge from './A2ZMatchBadge';
+import A2ZVideoButton from './A2ZVideoButton';
 import LaterButton from './LaterButton';
 import { useLater, laterKey } from '../utils/doLater';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
@@ -59,7 +60,7 @@ const BookmarkPage = ({ topics, onToggleBookmark, onToggleSolved, onSaveComment 
             {visible.length ? <div className="collection-grid">
                 {visible.map(q => <article className="collection-card" key={q.topicId + ':' + q.id}>
                     <div className="collection-card-meta">
-                        <A2ZMatchBadge id={q.id} topicId={q.topicId} /><Link to={'/topic/' + q.topicId} className="collection-topic">{q.topicName}</Link>
+                        <A2ZMatchBadge id={q.id} topicId={q.topicId} /><A2ZVideoButton id={q.id} topicId={q.topicId} /><Link to={'/topic/' + q.topicId} className="collection-topic">{q.topicName}</Link>
                         <span className={'badge badge-' + (q.difficulty || 'Easy').toLowerCase()}>{q.difficulty || 'Easy'}</span>
                     </div>
                     <h2>{q.leetcodeLink ? <a href={q.leetcodeLink} target="_blank" rel="noopener noreferrer">{q.title} <ExternalLink size={15} /></a> : q.title}</h2>
