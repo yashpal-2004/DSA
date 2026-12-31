@@ -6,6 +6,16 @@ import { getFirestore, doc, onSnapshot } from 'firebase/firestore';
 import { a2zDurations } from '../data/a2zDurations';
 import { getUniqueQuestions } from '../utils/questionIdentity';
 
+const ESTIMATED_MINUTES_BY_DIFFICULTY = { easy: 20, medium: 35, hard: 55 };
+
+function formatDailyMinutes(totalMinutes) {
+    const minutes = Math.ceil(totalMinutes);
+    if (minutes < 60) return `${minutes}m/Day`;
+    const hours = Math.floor(minutes / 60);
+    const remainder = minutes % 60;
+    return remainder ? `${hours}h ${remainder}m/Day` : `${hours}h/Day`;
+}
+
 const TargetWidget = ({ topics, inline = false }) => {
     const [targetDate, setTargetDate] = useState(readStudyTargetDate);
     const [a2zCompleted, setA2zCompleted] = useState({});
@@ -65,6 +75,13 @@ const TargetWidget = ({ topics, inline = false }) => {
         const solvedQ = uniqueQuestions.filter(question => question.solved).length;
         const remainingQ = totalQ - solvedQ;
         const perDayQ = remainingQ > 0 ? (remainingQ / diffDays).toFixed(2) : 0;
+        const remainingQuestionMinutes = uniqueQuestions.reduce((total, question) => {
+            if (question.solved) return total;
+            return total + (ESTIMATED_MINUTES_BY_DIFFICULTY[String(question.difficulty || 'medium').toLowerCase()] || 35);
+        }, 0);
+        const dailyTimeQ = remainingQuestionMinutes > 0
+            ? formatDailyMinutes(remainingQuestionMinutes / diffDays)
+            : '0m/Day';
 
         // 2. V Stats (from A2Z videosData)
         const totalV = a2zDurations.length;
@@ -97,6 +114,7 @@ const TargetWidget = ({ topics, inline = false }) => {
             diffDays,
             remainingQ,
             perDayQ,
+            dailyTimeQ,
             remainingV,
             perDayV,
             dailyTimeV
@@ -146,9 +164,15 @@ const TargetWidget = ({ topics, inline = false }) => {
                     {/* Left Column: Rates */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                         {/* Q Rate */}
-                        <div style={{ fontSize: '0.9rem', fontWeight: 900, color: 'var(--text-main)', display: 'flex', alignItems: 'baseline', gap: '0.25rem' }}>
-                            <span style={{ color: 'var(--primary)' }}>{stats.perDayQ}</span>
-                            <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: 700 }}>Q/Day</span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }} title="Estimated at 20 minutes per easy, 35 per medium, and 55 per hard question.">
+                            <div style={{ fontSize: '0.9rem', fontWeight: 900, color: 'var(--text-main)', display: 'flex', alignItems: 'baseline', gap: '0.25rem' }}>
+                                <span style={{ color: 'var(--primary)' }}>{stats.perDayQ}</span>
+                                <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: 700 }}>Q/Day</span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.15rem', fontSize: '0.75rem', fontWeight: 800, color: '#059669' }}>
+                                <Clock size={9} />
+                                <span>{stats.dailyTimeQ}</span>
+                            </div>
                         </div>
                         
                         {/* V Rate */}
