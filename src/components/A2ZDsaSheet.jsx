@@ -1006,7 +1006,7 @@ const A2ZDsaSheet = () => {
                                     </button>
                                 </div>
                             ) : (
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' }}>
+                                <div className="a2z-video-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(340px, 100%), 1fr))', gap: '1.25rem' }}>
                                     {filteredVideos.map(video => {
                                         const isCompleted = !!completedMap[video.id];
                                         const isLcSolved = !!lcSolvedMap[video.id];
@@ -1026,237 +1026,50 @@ const A2ZDsaSheet = () => {
                                         }
                                         
                                         return (
-                                            <div 
-                                                key={video.id}
-                                                className="glass-card"
-                                                style={{
-                                                    background: 'var(--bg-card)',
-                                                    borderRadius: '1.25rem',
-                                                    border: '1px solid #eee3d8',
-                                                    boxShadow: '0 10px 30px rgba(0,0,0,0.02)',
-                                                    display: 'flex',
-                                                    flexDirection: 'column',
-                                                    padding: '1rem',
-                                                    position: 'relative',
-                                                    transition: 'all 0.3s',
-                                                    overflow: 'hidden'
-                                                }}
-                                            >
-                                                {/* Top Row: Index & Completed Checkmark */}
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                                                    <div style={{
-                                                        background: isCompleted ? '#e6f4ea' : '#eee3d8',
-                                                        color: isCompleted ? '#137333' : '#475569',
-                                                        fontSize: '0.75rem',
-                                                        fontWeight: 800,
-                                                        padding: '0.2rem 0.6rem',
-                                                        borderRadius: '100px'
-                                                    }}>
-                                                        #{video.index}
-                                                    </div>
-                                                    
-                                                    <button 
-                                                        onClick={() => handleToggleCompleted(video.id)}
-                                                        style={{
-                                                            width: '28px', height: '28px', borderRadius: '50%',
-                                                            border: 'none',
-                                                            background: isCompleted ? '#10b981' : '#eee3d8',
-                                                            color: isCompleted ? 'white' : '#987e79',
-                                                            display: 'flex', alignItems: 'center',
-                                                            justifyContent: 'center', cursor: 'pointer',
-                                                            transition: 'all 0.2s'
-                                                        }}
-                                                        title={isCompleted ? "Mark incomplete" : "Mark completed"}
-                                                    >
-                                                        <Check size={16} strokeWidth={3} />
+                                            <article key={video.id} className={'glass-card a2z-video-card' + (isCompleted ? ' is-completed' : '')}>
+                                                <div className="a2z-reference-top">
+                                                    <button type="button" className="a2z-reference-status" onClick={() => handleToggleCompleted(video.id)} aria-pressed={isCompleted} title={isCompleted ? 'Mark incomplete' : 'Mark completed'}>
+                                                        {isCompleted && <Check size={12} strokeWidth={3} />}{isCompleted ? 'Completed' : 'Mark complete'}
                                                     </button>
+                                                    <span>Lecture #{String(video.index).padStart(2, '0')}</span>
                                                 </div>
-                                                
-                                                {/* Video Thumbnail (Middle) */}
-                                                <div 
-                                                    onClick={() => setActiveVideo(video)}
-                                                    style={{
-                                                        position: 'relative',
-                                                        borderRadius: '0.75rem',
-                                                        overflow: 'hidden',
-                                                        aspectRatio: '16/9',
-                                                        cursor: 'pointer',
-                                                        marginBottom: '1rem',
-                                                        border: '1px solid #eee3d8'
-                                                    }}
-                                                >
-                                                    <img 
-                                                        src={`https://img.youtube.com/vi/${video.id}/mqdefault.jpg`}
-                                                        alt={video.title}
-                                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                                    />
-                                                    <div style={{
-                                                        position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
-                                                        background: 'rgba(0,0,0,0.15)', display: 'flex', alignItems: 'center',
-                                                        justifyContent: 'center', opacity: 0, transition: 'all 0.2s'
-                                                    }}
-                                                    onMouseEnter={(e) => e.currentTarget.style.opacity = 1}
-                                                    onMouseLeave={(e) => e.currentTarget.style.opacity = 0}
-                                                    >
-                                                        <div style={{
-                                                            width: '40px', height: '40px', borderRadius: '50%',
-                                                            background: 'var(--bg-card)', display: 'flex', alignItems: 'center',
-                                                            justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
-                                                        }}>
-                                                            <Play size={18} fill="#50182a" color="#50182a" style={{ marginLeft: '2px' }} />
-                                                        </div>
+                                                <button type="button" className="a2z-video-thumb" onClick={() => setActiveVideo(video)} aria-label={'Play ' + video.title}>
+                                                    <img src={'https://img.youtube.com/vi/' + video.id + '/mqdefault.jpg'} alt="" loading="lazy" decoding="async" />
+                                                    <span className="a2z-play-overlay"><Play size={19} fill="currentColor" /></span>
+                                                </button>
+                                                <div className="a2z-reference-meta">
+                                                    <span><Clock size={13} /> {formatDuration(video.duration)}</span><span>Striver</span>
+                                                </div>
+                                                <h4 className="a2z-video-title" onClick={() => setActiveVideo(video)}>{video.title}</h4>
+                                                <div className="a2z-video-source">{video.category} / Striver's A2Z DSA Course</div>
+                                                <div className="a2z-reference-stats">
+                                                    <div className="a2z-reference-progress">
+                                                        <div><span>Watch progress</span><strong>{isCompleted ? '100%' : '0%'}</strong></div>
+                                                        <span className="a2z-watch-track"><i style={{ width: isCompleted ? '100%' : '0%' }} /></span>
+                                                    </div>
+                                                    <div className="a2z-reference-completed">
+                                                        <span>Completed on</span>
+                                                        <strong>{isCompleted && completionTime
+                                                            ? new Date(completionTime).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+                                                            : 'Not completed yet'}</strong>
                                                     </div>
                                                 </div>
-                                                
-                                                {/* Title */}
-                                                <h4 
-                                                    style={{
-                                                        margin: '0 0 0.75rem 0',
-                                                        fontSize: '0.9rem',
-                                                        fontWeight: 700,
-                                                        color: isCompleted ? '#987e79' : 'var(--text-main)',
-                                                        textDecoration: isCompleted ? 'line-through' : 'none',
-                                                        lineHeight: '1.4',
-                                                        flex: 1,
-                                                        cursor: 'pointer'
-                                                    }}
-                                                    onClick={() => setActiveVideo(video)}
-                                                >
-                                                    {video.title}
-                                                </h4>
-                                                
-                                                <div className="a2z-video-actions">
-                                                    <button type="button" title="Edit video note" aria-label="Edit video note"
-                                                        onClick={() => { setEditingNote(video); setNoteText(annotations[video.id]?.note || ''); }}>
-                                                        <MessageCircle size={16} /> Note
-                                                    </button>
-                                                    <button type="button" title="Bookmark video" aria-pressed={!!annotations[video.id]?.bookmarked}
-                                                        onClick={() => updateAnnotation(video.id, { bookmarked: !annotations[video.id]?.bookmarked })}>
-                                                        <Bookmark size={16} /> Save
-                                                    </button>
-                                                    <button type="button" title="Do later" aria-pressed={!!annotations[video.id]?.later}
-                                                        onClick={() => updateAnnotation(video.id, { later: !annotations[video.id]?.later })}>
-                                                        <Clock size={16} /> Later
-                                                    </button>
+                                                <div className="a2z-reference-actions">
+                                                    <button type="button" title="Edit video note" onClick={() => { setEditingNote(video); setNoteText(annotations[video.id]?.note || ''); }}><MessageCircle size={14} /> Notes</button>
+                                                    <button type="button" aria-pressed={!!annotations[video.id]?.bookmarked} title="Save video" onClick={() => updateAnnotation(video.id, { bookmarked: !annotations[video.id]?.bookmarked })}><Bookmark size={14} /> Save</button>
+                                                    <button type="button" aria-pressed={!!annotations[video.id]?.later} title="Do later" onClick={() => updateAnnotation(video.id, { later: !annotations[video.id]?.later })}><Clock size={14} /> Later</button>
+                                                    {video.leetcode && <button type="button" className="a2z-reference-lc" title={'Mark LeetCode ' + video.leetcode.num + ' solved'} onClick={() => handleToggleLcSolved(video.id)}>{isLcSolved ? <Check size={14} /> : 'LC'}</button>}
+                                                    <a className="a2z-reference-open" href={'https://www.youtube.com/watch?v=' + video.id} target="_blank" rel="noopener noreferrer" title="Open on YouTube" aria-label="Open on YouTube"><ExternalLink size={14} /></a>
                                                 </div>
-                                                <NotePreview text={annotations[video.id]?.note} />
-                                                {/* Checked Date Box */}
-                                                {isCompleted && formattedCheckTime && (
-                                                    <div style={{
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        gap: '0.5rem',
-                                                        background: '#f5eee5',
-                                                        padding: '0.4rem 0.75rem',
-                                                        borderRadius: '0.5rem',
-                                                        fontSize: '0.75rem',
-                                                        color: '#725b61',
-                                                        marginBottom: '1rem',
-                                                        border: '1px solid #eee3d8'
-                                                    }}>
-                                                        <Calendar size={14} />
-                                                        <span>Checked: {formattedCheckTime}</span>
-                                                    </div>
-                                                )}
-                                                
-                                                {/* Bottom Row Controls */}
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #eee3d8', paddingTop: '0.75rem', marginTop: 'auto' }}>
-                                                    <span style={{ fontSize: '0.75rem', color: '#725b61', fontWeight: 700 }}>
-                                                        {formatDuration(video.duration)}
-                                                    </span>
-                                                    
-                                                    <span style={{
-                                                        fontSize: '0.65rem',
-                                                        fontWeight: 800,
-                                                        padding: '0.15rem 0.5rem',
-                                                        background: '#eee3d8',
-                                                        color: '#475569',
-                                                        borderRadius: '4px',
-                                                        textOverflow: 'ellipsis',
-                                                        overflow: 'hidden',
-                                                        whiteSpace: 'nowrap',
-                                                        maxWidth: '80px'
-                                                    }} title={video.category}>
-                                                        {video.category}
-                                                    </span>
-                                                    
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                                        {/* LeetCode link inside card if mapped */}
-                                                        {video.leetcode && (
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: '#fffbeb', padding: '0.25rem 0.5rem', borderRadius: '0.35rem', border: '1px solid #fef3c7' }}>
-                                                                <button 
-                                                                    onClick={() => handleToggleLcSolved(video.id)}
-                                                                    style={{
-                                                                        width: '16px', height: '16px', borderRadius: '3px',
-                                                                        border: '1.5px solid',
-                                                                        borderColor: isLcSolved ? '#d97706' : '#cbb8aa',
-                                                                        background: isLcSolved ? '#fef3c7' : 'transparent',
-                                                                        color: '#d97706', display: 'flex', alignItems: 'center',
-                                                                        justifyContent: 'center', cursor: 'pointer', flexShrink: 0
-                                                                    }}
-                                                                    title="Mark LeetCode problem as solved"
-                                                                >
-                                                                    {isLcSolved && <Check size={10} strokeWidth={4} />}
-                                                                </button>
-                                                                <a 
-                                                                    href={`https://leetcode.com/problems/${video.leetcode.slug}/`}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    style={{ fontSize: '0.75rem', fontWeight: 800, color: '#d97706', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.15rem' }}
-                                                                    title={`LeetCode ${video.leetcode.num}`}
-                                                                >
-                                                                    LC
-                                                                    <ExternalLink size={10} />
-                                                                </a>
-                                                            </div>
-                                                        )}
-                                                        
-                                                        <a 
-                                                            href={`https://www.youtube.com/watch?v=${video.id}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            style={{
-                                                                color: '#987e79',
-                                                                display: 'flex',
-                                                                alignItems: 'center'
-                                                            }}
-                                                            title="Open on YouTube"
-                                                        >
-                                                            <ExternalLink size={16} />
-                                                        </a>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                                {annotations[video.id]?.note && <NotePreview text={annotations[video.id].note} />}
+                                            </article>
                                         );
                                     })}
                                 </div>
                             )}
                         </div>
 
-                        {/* Sidebar Column - Badges */}
-                        <aside className="glass-card" style={{ padding: '1.5rem', background: 'var(--bg-card)', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)', sticky: 'top', top: '2rem' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '1px solid #dfcfc0', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
-                                <Trophy size={20} color="#eab308" />
-                                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-main)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Achievements</h3>
-                            </div>
-                            
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                {BADGES.map(badge => {
-                                    const isUnlocked = pct >= badge.threshold;
-                                    const IconComponent = badge.icon;
-                                    return <div key={badge.id}
-                                        className={`achievement-badge tier-${badge.tier} ${isUnlocked ? 'earned' : 'locked'}`}>
-                                        <div className="achievement-emblem"><IconComponent size={23} strokeWidth={2} /></div>
-                                        <div className="achievement-copy">
-                                            <div className="achievement-tier">{badge.tier}</div>
-                                            <h4>{badge.title}</h4>
-                                            <p>{badge.desc}</p>
-                                            <span className="achievement-state">{isUnlocked ? <><Check size={12} /> Earned</> : 'Locked'}</span>
-                                        </div>
-                                    </div>;
-                                })}
-                            </div>
-                        </aside>
+
                     </div>
                 </div>
             )}
