@@ -1,4 +1,4 @@
-import { STUDY_TARGET_DATE, STUDY_TARGET_LABEL } from '../data/studyTarget';
+import { STUDY_TARGET_CHANGED_EVENT, formatStudyTargetLabel, readStudyTargetDate } from '../data/studyTarget';
 import React, { useMemo, useState, useEffect } from 'react';
 import { Target, Clock } from 'lucide-react';
 import { initializeApp, getApps } from 'firebase/app';
@@ -7,8 +7,18 @@ import { a2zDurations } from '../data/a2zDurations';
 import { getUniqueQuestions } from '../utils/questionIdentity';
 
 const TargetWidget = ({ topics, inline = false }) => {
-    const targetDate = STUDY_TARGET_DATE;
+    const [targetDate, setTargetDate] = useState(readStudyTargetDate);
     const [a2zCompleted, setA2zCompleted] = useState({});
+
+    useEffect(() => {
+        const refreshTarget = () => setTargetDate(readStudyTargetDate());
+        window.addEventListener(STUDY_TARGET_CHANGED_EVENT, refreshTarget);
+        window.addEventListener('storage', refreshTarget);
+        return () => {
+            window.removeEventListener(STUDY_TARGET_CHANGED_EVENT, refreshTarget);
+            window.removeEventListener('storage', refreshTarget);
+        };
+    }, []);
 
     // Firebase real-time subscription for A2Z DSA sheet progress
     useEffect(() => {
@@ -91,7 +101,7 @@ const TargetWidget = ({ topics, inline = false }) => {
             perDayV,
             dailyTimeV
         };
-    }, [topics, a2zCompleted]);
+    }, [topics, a2zCompleted, targetDate]);
 
     return (
         <div className={inline ? 'target-widget-inline' : undefined} style={inline ? {} : {
@@ -128,7 +138,7 @@ const TargetWidget = ({ topics, inline = false }) => {
                     paddingBottom: '0.25rem'
                 }}>
                     <Target size={10} color="var(--primary)" />
-                    <span>Target:- {STUDY_TARGET_LABEL}</span>
+                    <span>Target:- {formatStudyTargetLabel(targetDate)}</span>
                 </div>
 
                 {/* Grid Layout to align rate and counts */}

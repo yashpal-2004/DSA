@@ -1,8 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
     PanelsTopLeft, LibraryBig, Activity, Route, CalendarDays,
-    Bookmark, BookOpen, CodeXml, Flame, Trophy, ListChecks, ExternalLink, ChevronDown,
+    Bookmark, BookOpen, CodeXml, Flame, Trophy, ListChecks, ExternalLink, ChevronDown, Clock3,
 } from 'lucide-react';
 import './Navbar.css';
 import './NavigationMenu.css';
@@ -27,6 +27,31 @@ const shortcuts = [
     { href: 'https://takeuforward.org/prep-hub/strivers-75-sheet', icon: ListChecks, label: "Striver's 75 Sheet" },
     { href: 'https://takeuforward.org/commit-45', icon: BookOpen, label: 'Commit 45' }
 ];
+
+function NavbarClock() {
+    const [now, setNow] = useState(() => new Date());
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(new Date()), 1000);
+        return () => window.clearInterval(timer);
+    }, []);
+
+    const nextReset = new Date(now);
+    nextReset.setHours(5, 30, 0, 0);
+    if (nextReset <= now) nextReset.setDate(nextReset.getDate() + 1);
+    const secondsLeft = Math.max(0, Math.floor((nextReset.getTime() - now.getTime()) / 1000));
+    const countdown = [
+        Math.floor(secondsLeft / 3600),
+        Math.floor((secondsLeft % 3600) / 60),
+        secondsLeft % 60
+    ].map(value => String(value).padStart(2, '0')).join(':');
+
+    return <div className="navbar-clock" aria-label="Local time and study-day reset countdown">
+        <Clock3 size={16} aria-hidden="true" />
+        <time dateTime={now.toISOString()}>{now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>
+        <span className="navbar-clock-divider" aria-hidden="true" />
+        <span className="navbar-reset-countdown" title="Time until the 5:30 AM study-day reset">5:30 AM in <strong>{countdown}</strong></span>
+    </div>;
+}
 
 const Navbar = () => {
     const menuRef = useRef(null);
@@ -96,6 +121,7 @@ const Navbar = () => {
                     </a>
                 ))}
             </nav>
+            <NavbarClock />
         </header>
     );
 };
