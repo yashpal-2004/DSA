@@ -1,3 +1,4 @@
+import { getStudyDateKey as getLogicalDateStr } from '../utils/studyDay';
 import { getQuestionStats } from '../utils/questionStats';
 import SheetHero from './SheetHero';
 import './ActivityTracker.css';
@@ -9,17 +10,7 @@ import {
 } from 'recharts';
 import { submissionData } from '../data/submissions';
 
-const getLogicalDateStr = (dateInput) => {
-    const d = new Date(dateInput);
-    // Correctly handle the 5 AM logical day start using local time
-    d.setHours(d.getHours() - 5);
-    
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    
-    return `${year}-${month}-${day}`;
-};
+
 const getLiteralDateStr = (dateInput) => {
     const d = new Date(dateInput);
     const year = d.getFullYear();
@@ -42,9 +33,9 @@ function countLevels(questions) {
 }
 
 const ActivityTracker = ({ topics }) => {
-    const currentYear = new Date().getFullYear();
+    const currentYear = Number(getLogicalDateStr(new Date()).slice(0, 4));
     const [selectedYear, setSelectedYear] = useState(currentYear);
-    // Streak renews at 5 AM
+    // Study days and streaks renew at 5:30 AM local time.
 
 
     const initialTopics = useMemo(() => {

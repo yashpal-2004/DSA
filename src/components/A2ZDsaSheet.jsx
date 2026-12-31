@@ -1,3 +1,4 @@
+import { getStudyDateKey as getLogicalDateStr, localDateKey } from '../utils/studyDay';
 import A2ZActivity from './A2ZActivity';
 import './A2ZBadges.css';
 import StudyLoader from './StudyLoader';
@@ -403,13 +404,7 @@ const A2ZDsaSheet = () => {
     }, [activeCategory, searchQuery, statusFilter, completedMap, lcSolvedMap]);
 
     // Calendar Heatmap generation
-    const getLogicalDateStr = (dateInput) => {
-        const d = new Date(dateInput);
-        const year = d.getFullYear();
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-    };
+
 
     const activityStats = useMemo(() => {
         const dataMap = {};
@@ -446,13 +441,13 @@ const A2ZDsaSheet = () => {
         let tempStreak = 0;
         let maxStreak = 0;
         
-        const firstDate = new Date(sortedDates[0]);
+        const firstDate = new Date(sortedDates[0] + 'T12:00:00');
         const dayIter = new Date(firstDate);
         const todayObj = new Date();
         const logicalToday = getLogicalDateStr(todayObj);
 
         while (getLogicalDateStr(dayIter) <= logicalToday) {
-            const dateStr = getLogicalDateStr(dayIter);
+            const dateStr = localDateKey(dayIter);
             const count = dataMap[dateStr] || 0;
             
             if (count > 0) {
@@ -477,8 +472,8 @@ const A2ZDsaSheet = () => {
         }
 
         if (checkDate) {
-            const iterDate = new Date(checkDate);
-            while (dataMap[getLogicalDateStr(iterDate)] > 0) {
+            const iterDate = new Date(getLogicalDateStr(checkDate) + 'T12:00:00');
+            while (dataMap[localDateKey(iterDate)] > 0) {
                 currentStreak++;
                 iterDate.setDate(iterDate.getDate() - 1);
             }
@@ -508,7 +503,7 @@ const A2ZDsaSheet = () => {
         
         sorted.forEach(sub => {
             if (!sub.timestamp) return;
-            const dateStr = formatSubmissionDate(sub.timestamp);
+            const dateStr = formatSubmissionDate(getLogicalDateStr(sub.timestamp) + 'T12:00:00');
             if (!groups[dateStr]) {
                 groups[dateStr] = {
                     dateStr,
@@ -533,7 +528,7 @@ const A2ZDsaSheet = () => {
             data[dateStr] = (data[dateStr] || 0) + 1;
         });
 
-        const today = new Date();
+        const today = new Date(getLogicalDateStr(new Date()) + 'T12:00:00');
         const months = [];
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -551,7 +546,7 @@ const A2ZDsaSheet = () => {
             const days = [];
             for (let d = 1; d <= daysInMonth; d++) {
                 const dateObj = new Date(year, month, d);
-                const dateStr = getLogicalDateStr(dateObj);
+                const dateStr = localDateKey(dateObj);
                 days.push({
                     date: dateStr,
                     dayOfWeek: dateObj.getDay(),

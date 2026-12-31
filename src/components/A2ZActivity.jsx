@@ -1,13 +1,14 @@
+import { getStudyDateKey, localDateKey as keyOf } from '../utils/studyDay';
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, PlayCircle } from 'lucide-react';
 import './ActivityTracker.css';
 
 const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const keyOf = date => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
 
 export default function A2ZActivity({ submissions }) {
     const today = new Date();
-    const [year, setYear] = useState(today.getFullYear());
+    const studyToday = new Date(getStudyDateKey(today) + 'T12:00:00');
+    const [year, setYear] = useState(studyToday.getFullYear());
     const records = useMemo(() => {
         const seen = new Set();
         return submissions
@@ -19,11 +20,11 @@ export default function A2ZActivity({ submissions }) {
                 seen.add(id);
                 return true;
             })
-            .map(s => ({ ...s, date: keyOf(new Date(s.timestamp)) }));
+            .map(s => ({ ...s, date: getStudyDateKey(s.timestamp) }));
     }, [submissions]);
     const years = records.map(s => Number(s.date.slice(0,4)));
-    const min = Math.min(today.getFullYear(), ...years);
-    const max = Math.max(today.getFullYear(), ...years);
+    const min = Math.min(studyToday.getFullYear(), ...years);
+    const max = Math.max(studyToday.getFullYear(), ...years);
     const selected = records.filter(s => s.date.startsWith(year + '-'));
     const days = new Map();
     selected.forEach(s => { if (!days.has(s.date)) days.set(s.date, []); days.get(s.date).push(s); });
@@ -38,7 +39,7 @@ export default function A2ZActivity({ submissions }) {
         expected=hit || gap ? expected+1 : 0;
         maxStreak=Math.max(maxStreak,streak); expectedMax=Math.max(expectedMax,expected);
     }
-    let cursor=year === today.getFullYear() ? new Date(today.getFullYear(),today.getMonth(),today.getDate(),12) : shift(end,-1);
+    let cursor=year === studyToday.getFullYear() ? studyToday : shift(end,-1);
     if (!active(cursor)) cursor=shift(cursor,-1);
     let current=0;
     while(cursor>=start && cursor<end && active(cursor)) { current++; cursor=shift(cursor,-1); }
