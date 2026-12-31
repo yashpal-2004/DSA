@@ -129,3 +129,33 @@
 
 .a2z-lc-counts { display: inline-flex; flex-wrap: wrap; gap: .35rem; }
 .a2z-lc-counts > span + span { border-left: 1px solid var(--border); padding-left: .35rem; }
+
+.a2z-mastery-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.a2z-mastery-heading h2 { margin: 0; }
+.a2z-mastery-summary { display: flex; flex-wrap: wrap; gap: .6rem; margin: .8rem 0; }
+.a2z-mastery-summary > span { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: .4rem .65rem; font-size: .8rem; color: var(--text-muted); }
+.a2z-mastery-summary b { color: var(--primary); }
+.a2z-topic-card { cursor: default; }
+.a2z-topic-card.complete { border-color: #79a88a; background: #e8f1e9; }
+.a2z-threshold-status { color: var(--text-muted); font-size: .75rem; }
+.a2z-topic-card.complete .a2z-threshold-status { color: #286343; }
+.a2z-topic-edit, .a2z-topic-open, .a2z-threshold-editor button {
+    align-self: flex-start; border: 1px solid var(--border); background: transparent;
+    color: var(--primary); border-radius: 6px; padding: .3rem .5rem; cursor: pointer; font-size: .75rem;
+}
+.a2z-threshold-editor { display: grid; gap: .4rem; }
+.a2z-threshold-editor label { display: flex; align-items: center; gap: .5rem; font-size: .8rem; }
+.a2z-threshold-editor input { accent-color: var(--primary); min-width: 0; }
+
+.a2z-video-actions, .a2z-note-footer { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .65rem; }
+.a2z-video-actions button, .a2z-note-footer button {
+    display: inline-flex; align-items: center; gap: .3rem; padding: .35rem .55rem;
+    border: 1px solid var(--border); border-radius: 7px; background: var(--bg-card);
+    color: var(--primary); cursor: pointer; font-size: .75rem;
+}
+.a2z-video-actions button[aria-pressed="true"] { background: #e8d5da; border-color: var(--primary); }
+.a2z-note-overlay { position: fixed; inset: 0; z-index: 2000; background: #24151d66; backdrop-filter: blur(5px); display: grid; place-items: center; padding: 1rem; }
+.a2z-note-dialog { width: min(560px, 100%); max-height: 90vh; overflow: auto; padding: 1.5rem; background: var(--bg-card); }
+.a2z-note-dialog > p { color: var(--text-muted); margin: .4rem 0 1rem; }
+.a2z-note-footer { justify-content: flex-end; margin: 1rem 0 0; }
+.a2z-note-footer button:last-child { background: var(--primary); color: white; }

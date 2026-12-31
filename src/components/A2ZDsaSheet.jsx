@@ -1,3 +1,5 @@
+import NoteEditor, { NotePreview } from './NoteEditor';
+import SortDropdown from './SortDropdown';
 import { getStudyDateKey as getLogicalDateStr, localDateKey } from '../utils/studyDay';
 import A2ZActivity from './A2ZActivity';
 import './A2ZBadges.css';
@@ -11,7 +13,7 @@ import {
     Target, Trophy, Search, Play, CheckCircle, 
     ExternalLink, RotateCcw, Award, Calendar, List, History, ChevronDown,
     X, Sparkles, Film, ArrowLeft, Check, Flame,
-    ArrowRight, Bookmark, Zap, Cpu, Crown, Footprints, Medal, CalendarCheck, CircleGauge, Mountain, CircuitBoard, Gem
+    ArrowRight, Bookmark, MessageCircle, Clock, Zap, Cpu, Crown, Footprints, Medal, CalendarCheck, CircleGauge, Mountain, CircuitBoard, Gem
 } from 'lucide-react';
 import { videosData } from '../data/a2zData';
 import { getLeetCodeNumber } from '../data/a2zLeetcodeMap';
@@ -148,6 +150,7 @@ const ProgressCircle = ({ pct }) => {
 let cachedCompletedMap = null;
 let cachedLcSolvedMap = null;
 let cachedSubmissionsList = null;
+let cachedAnnotations = null;
 
 // ---- A2Z DSA Tracker Page ----
 const A2ZDsaSheet = () => {
@@ -157,6 +160,43 @@ const A2ZDsaSheet = () => {
     const [loading, setLoading] = useState(!cachedCompletedMap);
     
     const [activeTab, setActiveTab] = useState('dashboard');
+    const [annotations, setAnnotations] = useState(cachedAnnotations || {});
+    const [editingNote, setEditingNote] = useState(null);
+    const [noteText, setNoteText] = useState('');
+    const [annotationError, setAnnotationError] = useState('');
+    const annotationRef = doc(a2zDb, 'users', userId, 'preferences', 'videoNotes');
+    const updateAnnotation = (id, patch) => {
+        const item = { ...annotations[id], ...patch };
+        const next = { ...annotations, [id]: item };
+        cachedAnnotations = next;
+        setAnnotations(next);
+        setAnnotationError('');
+        setDoc(annotationRef, { items: { [id]: item } }, { merge: true })
+            .catch(() => setAnnotationError('Could not sync your video notes or saved status. Please try again.'));
+    };
+    useEffect(() => {
+        let cancelled = false;
+        getDoc(annotationRef).then(snap => {
+            if (!cancelled && snap.exists()) {
+                const items = snap.data().items || {};
+                cachedAnnotations = items;
+                setAnnotations(items);
+            }
+        }).catch(() => {});
+        return () => { cancelled = true; };
+    }, []);
+
+    const [topicOrder, setTopicOrder] = useState('study');
+    const [editingThreshold, setEditingThreshold] = useState(null);
+    const [thresholds, setThresholds] = useState(() => {
+        try { return JSON.parse(localStorage.getItem('a2z-topic-thresholds-v1') || '{}'); }
+        catch { return {}; }
+    });
+    const updateThreshold = (name, value) => {
+        const next = { ...thresholds, [name]: Math.max(1, Math.min(100, Number(value))) };
+        setThresholds(next);
+        try { localStorage.setItem('a2z-topic-thresholds-v1', JSON.stringify(next)); } catch { /* Storage unavailable */ }
+    };
     const [activeCategory, setActiveCategory] = useState('All');
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState('all'); // 'all', 'completed', 'incomplete', 'leetcode-solved', 'leetcode-unsolved'
@@ -164,13 +204,21 @@ const A2ZDsaSheet = () => {
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const dropdownRef = useRef(null);
 
-    const filterOptions = [
+    const allFilterOptions = [
         { value: 'all', label: 'All Progress' },
         { value: 'completed', label: 'Completed Only' },
         { value: 'incomplete', label: 'Incomplete Only' },
         { value: 'leetcode-solved', label: 'LeetCode Solved' },
-        { value: 'leetcode-unsolved', label: 'LeetCode Unsolved' }
+        { value: 'leetcode-unsolved', label: 'LeetCode Unsolved' },
+        { value: 'saved', label: 'All saved' },
+        { value: 'bookmarked', label: 'Bookmarked' },
+        { value: 'later', label: 'Do later' },
+        { value: 'notes', label: 'With notes' }
     ];
+
+    const filterOptions = activeTab === 'saved'
+        ? allFilterOptions.filter(option => ['saved', 'bookmarked', 'later', 'notes'].includes(option.value))
+        : allFilterOptions.filter(option => ['all', 'completed', 'incomplete', 'leetcode-solved', 'leetcode-unsolved'].includes(option.value));
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -181,6 +229,13 @@ const A2ZDsaSheet = () => {
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
+
+    useEffect(() => {
+        if (!editingNote) return;
+        const onKeyDown = event => { if (event.key === 'Escape') setEditingNote(null); };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [editingNote]);
 
     // Close the player with Escape and prevent the page scrolling behind it.
     useEffect(() => {
@@ -371,6 +426,21 @@ const A2ZDsaSheet = () => {
         return [...topics.values()];
     }, [completedMap, lcSolvedMap]);
 
+    const topicMastery = useMemo(() => {
+        const entries = topicProgress.map(topic => {
+            const threshold = thresholds[topic.name] ?? 75;
+            const required = Math.ceil(topic.total * threshold / 100);
+            return { ...topic, threshold, required, needed: Math.max(0, required - topic.completed),
+                percent: Math.round(topic.completed / topic.total * 100), complete: topic.completed >= required };
+        });
+        const ordered = [...entries];
+        if (topicOrder === 'solved') ordered.sort((a, b) => b.completed - a.completed);
+        if (topicOrder === 'remaining') ordered.sort((a, b) => (b.total - b.completed) - (a.total - a.completed));
+        if (topicOrder === 'high') ordered.sort((a, b) => b.percent - a.percent);
+        if (topicOrder === 'low') ordered.sort((a, b) => a.percent - b.percent);
+        return { ordered, total: entries.length, complete: entries.filter(topic => topic.complete).length };
+    }, [topicProgress, thresholds, topicOrder]);
+
     const categoryCounts = useMemo(() => {
         const counts = { All: totalVideos };
         processedVideos.forEach(v => {
@@ -393,6 +463,10 @@ const A2ZDsaSheet = () => {
                 if (!titleMatch && !leetcodeMatch) return false;
             }
 
+            if (statusFilter === 'saved' && !annotations[v.id]?.bookmarked && !annotations[v.id]?.later && !annotations[v.id]?.note?.trim()) return false;
+            if (statusFilter === 'bookmarked' && !annotations[v.id]?.bookmarked) return false;
+            if (statusFilter === 'later' && !annotations[v.id]?.later) return false;
+            if (statusFilter === 'notes' && !annotations[v.id]?.note?.trim()) return false;
             // Status filter
             if (statusFilter === 'completed' && !completedMap[v.id]) return false;
             if (statusFilter === 'incomplete' && completedMap[v.id]) return false;
@@ -401,7 +475,7 @@ const A2ZDsaSheet = () => {
 
             return true;
         });
-    }, [activeCategory, searchQuery, statusFilter, completedMap, lcSolvedMap]);
+    }, [activeCategory, searchQuery, statusFilter, completedMap, lcSolvedMap, annotations]);
 
     // Calendar Heatmap generation
 
@@ -602,10 +676,14 @@ const A2ZDsaSheet = () => {
 
             {/* Tabs View Selector */}
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', borderBottom: '1px solid #dfcfc0', paddingBottom: '0.5rem' }}>
+                <button type="button" className={'a2z-dashboard-tab' + (activeTab === 'saved' ? ' active' : '')}
+                    onClick={() => { setActiveCategory('All'); setSearchQuery(''); setStatusFilter('saved'); setActiveTab('saved'); }}>
+                    <Bookmark size={18} /> Saved
+                </button>
                 <button type="button" className={'a2z-dashboard-tab' + (activeTab === 'dashboard' ? ' active' : '')}
                     onClick={() => setActiveTab('dashboard')}><Trophy size={18} /> Dashboard</button>
                 <button 
-                    onClick={() => setActiveTab('checklist')} 
+                    onClick={() => { if (activeTab !== 'checklist') { setStatusFilter('all'); setActiveCategory('All'); setSearchQuery(''); } setActiveTab('checklist'); }} 
                     style={{
                         display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', 
                         border: 'none', background: 'none', cursor: 'pointer', 
@@ -686,26 +764,45 @@ const A2ZDsaSheet = () => {
             </section>
 
                 <section className="a2z-topic-progress">
-                    <h2>Topic progress</h2>
+                    <div className="a2z-mastery-heading"><h2>Topic mastery</h2>
+                        <SortDropdown value={topicOrder} onChange={setTopicOrder} />
+                    </div>
+                    <div className="a2z-mastery-summary">
+                        <span><b>{topicMastery.complete}</b> threshold reached</span>
+                        <span><b>{topicMastery.total - topicMastery.complete}</b> topics left</span>
+                        <span><b>{topicMastery.total}</b> total topics</span>
+                    </div>
                     <div className="a2z-topic-grid">
-                        {topicProgress.map(topic => {
-                            const percent = Math.round(topic.completed / topic.total * 100);
+                        {topicMastery.ordered.map(topic => {
+                            const percent = topic.percent;
                             const lcTotal = topic.lcQuestions.size;
                             const lcDone = [...topic.lcQuestions.values()].filter(Boolean).length;
-                            return <button type="button" key={topic.name}
-                                className={'a2z-topic-card' + (percent === 100 ? ' complete' : '')}
-                                onClick={() => {
-                                    setActiveCategory(topic.name);
-                                    setSearchQuery('');
-                                    setStatusFilter('all');
-                                    setActiveTab('checklist');
-                                }}>
-                                <span className="a2z-topic-heading"><strong>{topic.name}</strong><b>{percent}%</b></span>
+                            return <article key={topic.name}
+                                className={'a2z-topic-card' + (topic.complete ? ' complete' : '')}>
+                                <div className="a2z-topic-heading"><strong>{topic.name}</strong><b>{percent}%</b></div>
                                 <span className="a2z-topic-bar" role="progressbar" aria-label={topic.name + ' progress'}
                                     aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
                                     <span style={{ width: percent + '%' }} />
                                 </span>
                                 <span className="a2z-topic-detail">{topic.completed} / {topic.total} videos completed</span>
+                                <span className="a2z-threshold-status">{topic.complete ? 'Threshold reached' : topic.needed + ' more videos to reach threshold'} ({topic.threshold}%)</span>
+                                <button type="button" className="a2z-topic-edit" aria-expanded={editingThreshold === topic.name}
+                                    onClick={() => setEditingThreshold(open => open === topic.name ? null : topic.name)}>Edit threshold</button>
+                                {editingThreshold === topic.name && <div className="a2z-threshold-editor">
+                                    <label>{topic.threshold}%
+                                        <input type="range" min="1" max="100" value={topic.threshold}
+                                            onChange={event => updateThreshold(topic.name, event.target.value)} />
+                                    </label>
+                                    <button type="button" onClick={() => updateThreshold(topic.name, 75)}>Reset to 75%</button>
+                                </div>}
+                                <button type="button" className="a2z-topic-open" onClick={() => {
+                                    setActiveCategory(topic.name);
+                                    setSearchQuery('');
+                                    setStatusFilter('all');
+                                    setActiveTab('checklist');
+                                }}>
+                                    Open checklist
+                                </button>
                                 <span className="a2z-topic-times">
                                     <span>Done <b>{formatDurationSummary(topic.watchedTime)}</b></span>
                                     <span>Left <b>{formatDurationSummary(topic.remainingTime)}</b></span>
@@ -714,7 +811,7 @@ const A2ZDsaSheet = () => {
                                     <strong>LeetCode</strong>
                                     <span className="a2z-lc-counts"><span>{lcDone} done</span><span>{lcTotal - lcDone} left</span><span>{lcTotal} total</span></span>
                                 </span>
-                            </button>;
+                            </article>;
                         })}
                     </div>
                 </section>
@@ -736,7 +833,7 @@ const A2ZDsaSheet = () => {
             </>}
 
             {/* Checklist View */}
-            {activeTab === 'checklist' && (
+            {(activeTab === 'checklist' || activeTab === 'saved') && (
                 <div>
                     {/* Controls Row */}
                     <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '2rem' }}>
@@ -903,6 +1000,10 @@ const A2ZDsaSheet = () => {
                                     <Film size={48} style={{ opacity: 0.1, marginBottom: '1.5rem', color: '#725b61' }} />
                                     <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>No videos match your filter</h3>
                                     <p style={{ color: 'var(--text-muted)', marginTop: '0.5rem', margin: 0 }}>Try clearing your search query or choosing another status filter.</p>
+                                    <button type="button" className="a2z-topic-open" style={{ marginTop: '1rem' }}
+                                        onClick={() => { setActiveTab('checklist'); setStatusFilter('all'); setActiveCategory('All'); setSearchQuery(''); }}>
+                                        Show all videos
+                                    </button>
                                 </div>
                             ) : (
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' }}>
@@ -1024,6 +1125,21 @@ const A2ZDsaSheet = () => {
                                                     {video.title}
                                                 </h4>
                                                 
+                                                <div className="a2z-video-actions">
+                                                    <button type="button" title="Edit video note" aria-label="Edit video note"
+                                                        onClick={() => { setEditingNote(video); setNoteText(annotations[video.id]?.note || ''); }}>
+                                                        <MessageCircle size={16} /> Note
+                                                    </button>
+                                                    <button type="button" title="Bookmark video" aria-pressed={!!annotations[video.id]?.bookmarked}
+                                                        onClick={() => updateAnnotation(video.id, { bookmarked: !annotations[video.id]?.bookmarked })}>
+                                                        <Bookmark size={16} /> Save
+                                                    </button>
+                                                    <button type="button" title="Do later" aria-pressed={!!annotations[video.id]?.later}
+                                                        onClick={() => updateAnnotation(video.id, { later: !annotations[video.id]?.later })}>
+                                                        <Clock size={16} /> Later
+                                                    </button>
+                                                </div>
+                                                <NotePreview text={annotations[video.id]?.note} />
                                                 {/* Checked Date Box */}
                                                 {isCompleted && formattedCheckTime && (
                                                     <div style={{
@@ -1146,6 +1262,20 @@ const A2ZDsaSheet = () => {
             )}
 
             {activeTab === 'heatmap' && <A2ZActivity submissions={submissionsList} />}
+            {annotationError && <p role="alert">{annotationError}</p>}
+            {editingNote && createPortal(
+                <div className="a2z-note-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setEditingNote(null); }}>
+                    <section className="glass-card a2z-note-dialog" role="dialog" aria-modal="true" aria-label="Video study note">
+                        <h2>Study note</h2><p>{editingNote.title}</p>
+                        <NoteEditor value={noteText} onChange={setNoteText} />
+                        <div className="a2z-note-footer">
+                            <button type="button" onClick={() => setEditingNote(null)}>Cancel</button>
+                            <button type="button" onClick={() => { updateAnnotation(editingNote.id, { note: noteText }); setEditingNote(null); }}>Save note</button>
+                        </div>
+                    </section>
+                </div>, document.body
+            )}
+
 
             {activeVideo && createPortal(
                 <div
