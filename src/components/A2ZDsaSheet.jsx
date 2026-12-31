@@ -1041,23 +1041,15 @@ const A2ZDsaSheet = () => {
                                                     <span><Clock size={13} /> {formatDuration(video.duration)}</span><span>Striver</span>
                                                 </div>
                                                 <h4 className="a2z-video-title" onClick={() => setActiveVideo(video)}>{video.title}</h4>
-                                                <div className="a2z-video-source">{video.category} / Striver's A2Z DSA Course</div>
-                                                <div className="a2z-reference-stats">
-                                                    <div className="a2z-reference-progress">
-                                                        <div><span>Watch progress</span><strong>{isCompleted ? '100%' : '0%'}</strong></div>
-                                                        <span className="a2z-watch-track"><i style={{ width: isCompleted ? '100%' : '0%' }} /></span>
-                                                    </div>
-                                                    <div className="a2z-reference-completed">
-                                                        <span>Completed on</span>
-                                                        <strong>{isCompleted && completionTime
-                                                            ? new Date(completionTime).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-                                                            : 'Not completed yet'}</strong>
-                                                    </div>
-                                                </div>
+                                                <div className="a2z-video-source">{video.category}</div>
                                                 <div className="a2z-reference-actions">
                                                     <button type="button" title="Edit video note" onClick={() => { setEditingNote(video); setNoteText(annotations[video.id]?.note || ''); }}><MessageCircle size={14} /> Notes</button>
                                                     <button type="button" aria-pressed={!!annotations[video.id]?.bookmarked} title="Save video" onClick={() => updateAnnotation(video.id, { bookmarked: !annotations[video.id]?.bookmarked })}><Bookmark size={14} /> Save</button>
                                                     <button type="button" aria-pressed={!!annotations[video.id]?.later} title="Do later" onClick={() => updateAnnotation(video.id, { later: !annotations[video.id]?.later })}><Clock size={14} /> Later</button>
+                                                    {isCompleted && completionTime && <span className="a2z-completed-inline">
+                                                        <span>Completed on</span>
+                                                        <strong>{new Date(completionTime).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
+                                                    </span>}
                                                     {video.leetcode && <button type="button" className="a2z-reference-lc" title={'Mark LeetCode ' + video.leetcode.num + ' solved'} onClick={() => handleToggleLcSolved(video.id)}>{isLcSolved ? <Check size={14} /> : 'LC'}</button>}
                                                     <a className="a2z-reference-open" href={'https://www.youtube.com/watch?v=' + video.id} target="_blank" rel="noopener noreferrer" title="Open on YouTube" aria-label="Open on YouTube"><ExternalLink size={14} /></a>
                                                 </div>
