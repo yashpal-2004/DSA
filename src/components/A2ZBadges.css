@@ -255,3 +255,10 @@
 @media (max-width: 420px) {
     .a2z-completed-inline { order: 5; flex-basis: 100%; margin-left: 0; }
 }
+
+.a2z-video-card { min-width: 0; overflow: hidden; }
+.a2z-reference-actions { width: 100%; min-width: 0; box-sizing: border-box; flex-wrap: wrap; column-gap: .4rem; row-gap: .3rem; }
+.a2z-reference-actions > * { min-width: 0; }
+.a2z-completed-inline { flex: 0 1 auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-size: .64rem; }
+.a2z-completed-inline strong { font-size: .66rem; }
+.a2z-reference-actions .a2z-reference-open { flex: 0 0 auto; }
