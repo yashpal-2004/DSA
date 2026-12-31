@@ -1,5 +1,6 @@
 import { getStudyDateKey as getLogicalDateStr } from '../utils/studyDay';
 import { getQuestionStats } from '../utils/questionStats';
+import { getUniqueQuestions } from '../utils/questionIdentity';
 import SheetHero from './SheetHero';
 import './ActivityTracker.css';
 import React, { useMemo, useState } from 'react';
@@ -152,7 +153,7 @@ const ActivityTracker = ({ topics }) => {
 
     // Dynamic Stats for the 464 questions circle card
     const stats = useMemo(() => {
-        const result = getQuestionStats(initialTopics.flatMap(t => t.questions));
+        const result = getQuestionStats(getUniqueQuestions(initialTopics));
         return { total: result.total, solved: result.solved, easy: result.levels.Easy,
             medium: result.levels.Medium, hard: result.levels.Hard };
     }, [initialTopics]);

@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import A2ZMatchBadge from './A2ZMatchBadge';
 import A2ZVideoButton from './A2ZVideoButton';
+import { getUniqueQuestions } from '../utils/questionIdentity';
+import { getQuestionStats } from '../utils/questionStats';
 import LaterButton from './LaterButton';
 import Dashboard from './Dashboard';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
@@ -44,19 +46,8 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
         }), [topics]);
 
     const { totalSolved, totalQuestions, easy, medium, hard } = useMemo(() => {
-        const levels = { Easy: { solved: 0, total: 0 }, Medium: { solved: 0, total: 0 }, Hard: { solved: 0, total: 0 } };
-        let totalSolved = 0;
-        let totalQuestions = 0;
-        sortedTopics.forEach(topic => topic.questions.forEach(question => {
-            totalQuestions++;
-            if (question.solved) totalSolved++;
-            const level = levels[question.difficulty];
-            if (level) {
-                level.total++;
-                if (question.solved) level.solved++;
-            }
-        }));
-        return { totalSolved, totalQuestions, easy: levels.Easy, medium: levels.Medium, hard: levels.Hard };
+        const stats = getQuestionStats(getUniqueQuestions(sortedTopics));
+        return { totalSolved: stats.solved, totalQuestions: stats.total, easy: stats.levels.Easy, medium: stats.levels.Medium, hard: stats.levels.Hard };
     }, [sortedTopics]);
     const totalLeft = totalQuestions - totalSolved;
     const overallProgress = totalQuestions > 0 ? Math.round(totalSolved / totalQuestions * 100) : 0;

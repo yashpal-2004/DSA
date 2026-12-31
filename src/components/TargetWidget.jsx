@@ -4,6 +4,7 @@ import { Target, Clock } from 'lucide-react';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore, doc, onSnapshot } from 'firebase/firestore';
 import { a2zDurations } from '../data/a2zDurations';
+import { getUniqueQuestions } from '../utils/questionIdentity';
 
 const TargetWidget = ({ topics, inline = false }) => {
     const targetDate = STUDY_TARGET_DATE;
@@ -48,13 +49,10 @@ const TargetWidget = ({ topics, inline = false }) => {
         const diffDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
 
         // 1. Q Stats (from core topics)
-        let totalQ = 0;
-        let solvedQ = 0;
-        topics.forEach(topic => {
-            if (topic.id.startsWith('babbar') || topic.id === 'leetcode-top-150-plus') return;
-            totalQ += topic.questions.length;
-            topic.questions.forEach(question => { if (question.solved) solvedQ++; });
-        });
+        const coreTopics = topics.filter(topic => !topic.id.startsWith('babbar') && topic.id !== 'leetcode-top-150-plus');
+        const uniqueQuestions = getUniqueQuestions(coreTopics);
+        const totalQ = uniqueQuestions.length;
+        const solvedQ = uniqueQuestions.filter(question => question.solved).length;
         const remainingQ = totalQ - solvedQ;
         const perDayQ = remainingQ > 0 ? (remainingQ / diffDays).toFixed(2) : 0;
 

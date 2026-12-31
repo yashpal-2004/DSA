@@ -6,6 +6,7 @@ import { db } from './firebase';
 import { initialTopics } from './data/initialData';
 import { babbarTopics } from './data/babbarData';
 import { leet160Topics } from './data/leet160Data';
+import { getQuestionIdentity, syncSolvedAcrossIdentities } from './utils/questionIdentity';
 import Navbar from './components/Navbar';
 import './components/Workspace.css';
 
@@ -153,7 +154,10 @@ function App() {
           return initialTopic;
         });
 
-        // Sync local structural changes back to Firestore WITHOUT wiping progress
+        const reconciledTopics = syncSolvedAcrossIdentities(mergedTopics);
+        const reconciledById = new Map(reconciledTopics.map(topic => [topic.id, topic]));
+
+        // Keep mirrored solve state consistent in Firestore without changing local notes/bookmarks.
         (async () => {
           const batch = writeBatch(db);
           let needsUpdate = false;
@@ -164,23 +168,24 @@ function App() {
               const questionsById = new Map((dt.questions || []).map(q => [String(q.id), q]));
               const dtIds = dt.questions?.map(q => String(q.id)) || [];
               const itIds = it.questions.map(q => String(q.id));
+              const reconciledTopic = reconciledById.get(it.id) || it;
 
               const isSameStructure = JSON.stringify(dtIds) === JSON.stringify(itIds);
-              const hasSolvedMigration = it.questions.some(iq => {
-                const dq = questionsById.get(String(iq.id));
-                return iq.solved && (!dq || !dq.solved);
+              const hasSolveStateMigration = reconciledTopic.questions.some(question => {
+                const stored = questionsById.get(String(question.id));
+                return Boolean(question.solved) !== Boolean(stored?.solved) ||
+                  (question.solved && question.solvedAt && stored?.solvedAt !== question.solvedAt);
               });
 
-              if (!isSameStructure || hasSolvedMigration) {
-                const preservedQuestions = it.questions.map(iq => {
-                  const existingQ = questionsById.get(String(iq.id));
+              if (!isSameStructure || hasSolveStateMigration) {
+                const preservedQuestions = reconciledTopic.questions.map(question => {
+                  const existingQ = questionsById.get(String(question.id));
                   return existingQ ? {
-                    ...iq,
-                    solved: existingQ.solved || iq.solved || false,
+                    ...question,
                     bookmarked: existingQ.bookmarked || false,
                     comment: existingQ.comment || "",
-                    solvedAt: existingQ.solvedAt || (iq.solved ? new Date().toISOString() : null)
-                  } : iq;
+                    solvedAt: question.solved ? (question.solvedAt || existingQ.solvedAt || null) : null
+                  } : question;
                 });
 
                 const ref = doc(db, "topics", it.id);
@@ -192,7 +197,7 @@ function App() {
           if (needsUpdate) await batch.commit();
         })();
 
-        setTopics(mergedTopics);
+        setTopics(reconciledTopics);
         setLoading(false);
 
         // Seed missing topics
@@ -203,10 +208,11 @@ function App() {
             ALL_INITIAL_TOPICS.forEach((topic) => {
               const topicExists = dbTopicsById.has(topic.id);
               if (!topicExists) {
+                const reconciledTopic = reconciledById.get(topic.id) || topic;
                 const topicRef = doc(collection(db, "topics"), topic.id);
                 batch.set(topicRef, {
-                  topicName: topic.topicName,
-                  questions: topic.questions
+                  topicName: reconciledTopic.topicName,
+                  questions: reconciledTopic.questions
                 });
                 hasNewData = true;
               }
@@ -266,38 +272,32 @@ function App() {
   };
 
   const handleToggleSolved = (topicId, questionId) => {
-    let updatedQuestions = null;
+    const clickedTopic = topics.find(topic => topic.id === topicId);
+    const clickedQuestion = clickedTopic?.questions.find(question => String(question.id) === String(questionId));
+    if (!clickedQuestion) return;
 
-    const updater = (prevTopics) => {
-      return prevTopics.map(topic => {
-        if (topic.id === topicId) {
-          const newQ = topic.questions.map(q => {
-            if (q.id === questionId) {
-              const nowSolved = !q.solved;
-              return {
-                ...q,
-                solved: nowSolved,
-                solvedAt: nowSolved ? new Date().toISOString() : null
-              };
-            }
-            return q;
-          });
-          updatedQuestions = newQ;
-          return { ...topic, questions: newQ };
-        }
-        return topic;
+    const identity = getQuestionIdentity(clickedQuestion, topicId);
+    const nowSolved = !clickedQuestion.solved;
+    const solvedAt = nowSolved ? new Date().toISOString() : null;
+    const changedTopics = [];
+    const nextTopics = topics.map(topic => {
+      let changed = false;
+      const questions = topic.questions.map(question => {
+        if (getQuestionIdentity(question, topic.id) !== identity) return question;
+        if (Boolean(question.solved) === nowSolved && question.solvedAt === solvedAt) return question;
+        changed = true;
+        return { ...question, solved: nowSolved, solvedAt };
       });
-    };
+      if (!changed) return topic;
+      const updatedTopic = { ...topic, questions };
+      changedTopics.push(updatedTopic);
+      return updatedTopic;
+    });
+    setTopics(nextTopics);
 
-    setTopics(updater);
-
-    // Defer Firestore write until after render
-    setTimeout(() => {
-      if (updatedQuestions) {
-        updateDoc(doc(db, 'topics', topicId), { questions: updatedQuestions })
-          .catch(e => console.error('Firestore update failed:', e));
-      }
-    }, 0);
+    Promise.all(changedTopics.map(topic =>
+      updateDoc(doc(db, 'topics', topic.id), { questions: topic.questions })
+    )).catch(error => console.error('Firestore shared solve update failed:', error));
   };
 
   const handleAddQuestion = (topicId, question) => {

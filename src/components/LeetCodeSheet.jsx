@@ -1,6 +1,7 @@
 import { getQuestionStats } from '../utils/questionStats';
 import A2ZMatchBadge, { isA2ZMatch } from './A2ZMatchBadge';
 import A2ZVideoButton from './A2ZVideoButton';
+import { getUniqueQuestions } from '../utils/questionIdentity';
 import LaterButton from './LaterButton';
 import SheetHero from './SheetHero';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
@@ -34,8 +35,7 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
 
     const leetcodeTopics = useMemo(() => topics.filter(t => !t.id.startsWith('babbar')), [topics]);
     const allQuestions = useMemo(() => {
-        return leetcodeTopics
-            .flatMap(t => t.questions.map(q => ({ ...q, topicId: t.id, topicName: t.topicName })))
+        return getUniqueQuestions(leetcodeTopics)
             .sort((a, b) => Number(a.id) - Number(b.id));
     }, [leetcodeTopics]);
 
