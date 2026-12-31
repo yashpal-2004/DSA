@@ -3,7 +3,6 @@ import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
     PanelsTopLeft, LibraryBig, Activity, Route, CalendarDays,
     Bookmark, BookOpen, CodeXml, Flame, Trophy, ListChecks, ExternalLink, ChevronDown,
-    ZoomIn, ZoomOut, RotateCcw
 } from 'lucide-react';
 import './Navbar.css';
 import './NavigationMenu.css';
@@ -29,7 +28,7 @@ const shortcuts = [
     { href: 'https://takeuforward.org/commit-45', icon: BookOpen, label: 'Commit 45' }
 ];
 
-const Navbar = ({ zoomLevel, setZoomLevel }) => {
+const Navbar = () => {
     const menuRef = useRef(null);
     const { pathname } = useLocation();
     const sheetActive = sheets.some(({ to }) => pathname === to || pathname.startsWith(to + '/'));
@@ -84,24 +83,19 @@ const Navbar = ({ zoomLevel, setZoomLevel }) => {
                                         <Icon size={17} strokeWidth={1.8} /><span>{label}</span>
                                     </NavLink>
                                 ))}
-                                <div className="sheet-menu-heading sheet-menu-divider">Take U Forward</div>
-                                {shortcuts.map(({ href, icon: Icon, label }) => (
-                                    <a key={href} href={href} target="_blank" rel="noopener noreferrer"
-                                        className="sheet-menu-item" onClick={closeMenu}>
-                                        <Icon size={17} strokeWidth={1.8} /><span>{label}</span>
-                                        <ExternalLink className="sheet-external" size={14} aria-label="Opens in a new tab" />
-                                    </a>
-                                ))}
                             </div>
                         </details>}
                     </React.Fragment>
                 ))}
             </nav>
-            <div className="navbar-zoom" aria-label="Display zoom">
-                <button className="navbar-button" onClick={() => setZoomLevel(Math.max(zoomLevel - 10, 50))} title="Zoom out" aria-label="Zoom out"><ZoomOut size={17} /></button>
-                <button className="navbar-button" onClick={() => setZoomLevel(100)} title="Reset zoom" aria-label={`Reset zoom, currently ${zoomLevel}%`}><RotateCcw size={15} /><span>{zoomLevel}%</span></button>
-                <button className="navbar-button" onClick={() => setZoomLevel(Math.min(zoomLevel + 10, 200))} title="Zoom in" aria-label="Zoom in"><ZoomIn size={17} /></button>
-            </div>
+            <nav className="navbar-shortcuts" aria-label="Take U Forward sheets">
+                {shortcuts.map(({ href, icon: Icon, label }) => (
+                    <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="navbar-shortcut">
+                        <Icon size={16} strokeWidth={1.8} /><span>{label}</span>
+                        <ExternalLink size={12} aria-hidden="true" />
+                    </a>
+                ))}
+            </nav>
         </header>
     );
 };

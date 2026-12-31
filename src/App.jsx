@@ -408,10 +408,7 @@ function App() {
           color: 'var(--text-main)',
           zoom: `${zoomLevel}%`
         }}>
-          <Navbar zoomLevel={zoomLevel} setZoomLevel={(level) => {
-            setZoomLevel(level);
-            saveZoom(level);
-          }} />
+          <Navbar />
           <CommandPalette
             topics={topics}
             onSearch={setSearchTerm}
