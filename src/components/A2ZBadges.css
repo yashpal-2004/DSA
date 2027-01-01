@@ -204,7 +204,6 @@
 .a2z-75day-action { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: 32px; padding: .35rem .55rem; border: 1px solid #ddcbbd; border-radius: 9px; background: #fffaf4; color: #766367; font-size: .66rem; font-weight: 750; cursor: pointer; transition: .16s ease; }
 .a2z-75day-action:hover, .a2z-75day-action.is-active { border-color: #c99da5; background: #f3e5e4; color: var(--primary); }
 .a2z-75day-actions > .later-button { width: auto; min-width: 32px; height: 32px; padding: 0 .5rem; border-radius: 9px; background: #fffaf4; }
-.a2z-75day-actions > .later-button::after { content: 'Later'; margin-left: .25rem; font-size: .66rem; font-weight: 750; }
 .a2z-75day-actions > .later-button.is-later { background: #fff1d7; border-color: #e5c887; color: #94610f; }
 .a2z-75day-check { display: inline-grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; padding: 0; border: 1px solid #d9c8bd; border-radius: 10px; background: #fffaf4; color: #9a8881; cursor: pointer; transition: .16s ease; }
 .a2z-75day-check:hover { border-color: #52b788; color: #287456; transform: scale(1.04); }
