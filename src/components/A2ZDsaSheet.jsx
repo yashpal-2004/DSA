@@ -895,7 +895,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
                                         <button type="button" className="a2z-75day-play" onClick={() => setActiveVideo(video)}><Play size={14} fill="currentColor" /> Watch lesson</button>
                                         {mainQuestion && <>
                                             <button type="button" className={'a2z-75day-action' + (mainQuestion.bookmarked ? ' is-active' : '')} aria-pressed={!!mainQuestion.bookmarked} title={mainQuestion.bookmarked ? 'Remove bookmark' : 'Save question'} onClick={() => onToggleBookmark?.(mainQuestion.topicId, mainQuestion.id)}><Bookmark size={15} /><span>{mainQuestion.bookmarked ? 'Saved' : 'Save'}</span></button>
-                                            <LaterButton topicId={mainQuestion.topicId} questionId={mainQuestion.id} />
+                                            <LaterButton topicId={mainQuestion.topicId} questionId={mainQuestion.id} showLabel />
                                             <button type="button" className={'a2z-75day-action' + (mainQuestion.comment?.trim() ? ' is-active' : '')} title="Edit question notes" onClick={() => { setEditing75Note(mainQuestion); setNote75Text(mainQuestion.comment || ''); }}><MessageCircle size={15} /><span>Notes</span></button>
                                         </>}
                                         {video.leetcode && <a className="a2z-75day-open" href={'https://leetcode.com/problems/' + video.leetcode.slug + '/'} target="_blank" rel="noopener noreferrer" aria-label={'Open ' + item.title + ' on LeetCode'} title="Open on LeetCode"><ExternalLink size={15} /></a>}
