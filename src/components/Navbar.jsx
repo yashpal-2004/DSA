@@ -3,12 +3,14 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore, doc, onSnapshot } from 'firebase/firestore';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
-    PanelsTopLeft, LibraryBig, Activity, Route, CalendarDays,
+    PanelsTopLeft, LibraryBig, Activity, Route, CalendarDays, ClipboardCheck,
     Bookmark, BookOpen, CodeXml, Flame, Trophy, ListChecks, ExternalLink, ChevronDown, Clock3, Settings2,
 } from 'lucide-react';
 import './Navbar.css';
 import './NavigationMenu.css';
 import { submissionData } from '../data/submissions';
+import { videosData } from '../data/a2zData';
+import { getLeetCodeNumber } from '../data/a2zLeetcodeMap';
 import { getStudyDateKey } from '../utils/studyDay';
 
 const mainLinks = [
@@ -17,6 +19,7 @@ const mainLinks = [
     { to: '/activity', icon: Activity, label: 'Activity' },
     { to: '/roadmap', icon: Route, label: 'Roadmap' },
     { to: '/plan', icon: CalendarDays, label: 'Plan' },
+    { to: '/review', icon: ClipboardCheck, label: 'Review' },
     { to: '/bookmarks', icon: Bookmark, label: 'Saved' },
     { to: '/settings', icon: Settings2, label: 'Settings' }
 ];
@@ -66,6 +69,7 @@ function getCurrentStreak(dateKeys, now = new Date()) {
 function NavbarStreaks({ topics }) {
     const [now, setNow] = useState(() => new Date());
     const [videoDates, setVideoDates] = useState(() => new Set());
+    const [a2zSubmissions, setA2zSubmissions] = useState([]);
 
     useEffect(() => {
         const timer = window.setInterval(() => setNow(new Date()), 60_000);
@@ -74,6 +78,7 @@ function NavbarStreaks({ topics }) {
 
     useEffect(() => onSnapshot(doc(a2zDb, 'users', 'shared_global_user'), snapshot => {
         const submissions = snapshot.data()?.submissions || [];
+        setA2zSubmissions(submissions);
         setVideoDates(new Set(submissions
             .filter(item => item?.timestamp && Number.isFinite(Number(item.timestamp)))
             .map(item => getStudyDateKey(new Date(Number(item.timestamp))))
@@ -86,6 +91,18 @@ function NavbarStreaks({ topics }) {
     const questionStreak = (() => {
         const activeDates = new Set();
         const processedIds = new Set();
+        const earliestA2zDateByQuestion = new Map();
+        a2zSubmissions.forEach(submission => {
+            const timestamp = Number(submission?.timestamp);
+            if (!Number.isFinite(timestamp) || timestamp <= 0) return;
+            const video = videosData.find(item => String(item.id) === String(submission.videoId));
+            const questionId = getLeetCodeNumber(video?.title || '')?.num?.match(/\d+/)?.[0];
+            if (!questionId) return;
+            const date = getStudyDateKey(new Date(timestamp));
+            if (!date) return;
+            const previous = earliestA2zDateByQuestion.get(String(questionId));
+            if (!previous || date < previous) earliestA2zDateByQuestion.set(String(questionId), date);
+        });
         submissionData.forEach(item => {
             const id = String(item.id);
             if (item.status === 'Accepted' && item.date && !processedIds.has(id)) {
@@ -95,8 +112,11 @@ function NavbarStreaks({ topics }) {
         });
         topics.forEach(topic => topic.questions?.forEach(question => {
             const id = String(question.id);
-            if (question.solved && question.solvedAt && !processedIds.has(id)) {
-                activeDates.add(getStudyDateKey(new Date(question.solvedAt)));
+            const firstSolvedAt = question.firstSolvedAt || question.solvedAt;
+            if (question.solved && firstSolvedAt && !processedIds.has(id)) {
+                const savedDate = getStudyDateKey(new Date(firstSolvedAt));
+                const linkedA2zDate = earliestA2zDateByQuestion.get(id);
+                activeDates.add(linkedA2zDate && linkedA2zDate < savedDate ? linkedA2zDate : savedDate);
                 processedIds.add(id);
             }
         }));
