@@ -23,6 +23,18 @@ function formatWatchTime(seconds) {
     return `${remainder}m`;
 }
 
+function projectedFinishDate(remaining, doneToday, now) {
+    if (remaining <= 0) return { date: 'Complete', days: null };
+    if (doneToday <= 0) return { date: 'Need activity today', days: null };
+    const days = Math.ceil(remaining / doneToday);
+    const studyToday = new Date(`${getStudyDateKey(now)}T12:00:00`);
+    studyToday.setDate(studyToday.getDate() + days);
+    return {
+        date: studyToday.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
+        days
+    };
+}
+
 const TargetWidget = ({ topics, inline = false }) => {
     const [targetDate, setTargetDate] = useState(readStudyTargetDate);
     const [now, setNow] = useState(() => new Date());
@@ -95,8 +107,10 @@ const TargetWidget = ({ topics, inline = false }) => {
             todayVideoTarget,
             todayWatchTimeTarget,
             questionDoneToday,
+            questionFinishDate: projectedFinishDate(remainingQ, questionDoneToday, now),
             questionTimeDoneToday,
             videoDoneToday,
+            videoFinishDate: projectedFinishDate(remainingV, videoDoneToday, now),
             videoDoneSecondsToday
         };
     }, [topics, a2zCompleted, a2zSubmissions, questionHistory, targetDate, now]);
@@ -122,9 +136,11 @@ const TargetWidget = ({ topics, inline = false }) => {
                 <div className="target-metrics">
                     <article className="target-metric target-question-metric">
                         <div className="target-metric-top"><span className="target-metric-name">Questions</span><span className="target-left-count"><strong>{stats.remainingQ}</strong><span>left</span></span></div>
+                        <small className="target-forecast">ETA at today’s pace <strong>{stats.questionFinishDate.date}</strong>{stats.questionFinishDate.days != null && <span>In {stats.questionFinishDate.days} days</span>}</small>
                     </article>
                     <article className="target-metric target-video-metric">
                         <div className="target-metric-top"><span className="target-metric-name">Videos</span><span className="target-left-count"><strong>{stats.remainingV}</strong><span>left</span></span></div>
+                        <small className="target-forecast">ETA at today’s pace <strong>{stats.videoFinishDate.date}</strong>{stats.videoFinishDate.days != null && <span>In {stats.videoFinishDate.days} days</span>}</small>
                     </article>
                 </div>
                 <section className="target-today-summary" aria-label="Today's study target">
