@@ -245,7 +245,7 @@ body {
 }
 @media (max-width: 800px) {
     :root .study-workspace .container:not(.home-page) > header:has(.workspace-target-slot) { padding-right: 1.25rem; }
-    :root .workspace-target-slot { position: static; transform: none; width: min(100%, 230px); }
+    :root .workspace-target-slot { position: static; transform: none; width: min(100%, 420px); }
     :root .home-hero { grid-template-columns: minmax(0, 1fr) 200px; }
 }
 @media (max-width: 600px) {
@@ -397,7 +397,7 @@ body { background: #f4eee5; }
 /* Size headers around the target panel so its content cannot be clipped. */
 :root .study-workspace .container:not(.home-page) > header:has(.workspace-target-slot) {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) minmax(210px, 225px);
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 380px);
     column-gap: 1.25rem;
     row-gap: 0 !important;
     align-content: center;
@@ -438,7 +438,7 @@ body { background: #f4eee5; }
     :root .study-workspace .container:not(.home-page) > header:has(.workspace-target-slot) > .workspace-target-slot {
         grid-column: 1;
         grid-row: auto;
-        width: min(100%, 280px);
+        width: min(100%, 420px);
         margin-top: 0.5rem;
     }
 }

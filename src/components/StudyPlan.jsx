@@ -1,15 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getApps, initializeApp } from 'firebase/app';
 import { doc, getFirestore, onSnapshot } from 'firebase/firestore';
-import { Calendar, ChevronDown, ChevronUp, Clock, Target, BookOpen } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronUp, Clock, Target, BookOpen, CheckCircle2, CirclePlay } from 'lucide-react';
 import { submissionData } from '../data/submissions';
 import { a2zDurations } from '../data/a2zDurations';
 import './Planning.css';
 import { getQuestionIdentity, getUniqueQuestions } from '../utils/questionIdentity';
 import { getStudyDateKey } from '../utils/studyDay';
 import {
-    dateToInputValue, formatStudyTargetLabel, readStudyTargetDate,
-    saveStudyTargetDate, STUDY_TARGET_CHANGED_EVENT
+    dateToInputValue, readStudyTargetDate, STUDY_TARGET_CHANGED_EVENT
 } from '../data/studyTarget';
 
 const a2zFirebaseConfig = {
@@ -224,77 +223,59 @@ const StudyPlan = ({ topics }) => {
         return months;
     }, [allQuestions, dailyQuestionTarget, daysRemaining, now, targetDate]);
 
-    const handleTargetChange = event => {
-        if (saveStudyTargetDate(event.target.value)) setTargetDate(readStudyTargetDate());
-    };
-
     return (
         <div className="container planning-page">
-            <header>
-                <div className="planning-eyebrow">Schedule</div>
-                <h1 className="section-title">Study Plan</h1>
-                <p>Your weekly workload updates with your progress and target date.</p>
+            <header className="planning-hero">
+                <div className="planning-hero-copy">
+                    <div className="planning-eyebrow">Deadline-aware schedule</div>
+                    <h1 className="section-title">Study Plan</h1>
+                    <p>A clear view of what remains, the pace to finish, and your recorded work this week.</p>
+                </div>
             </header>
-            <section className="planning-target-bar">
-                <div><Calendar size={18} /><span>Target date</span><strong>{formatStudyTargetLabel(targetDate)}</strong></div>
-                <label>
-                    <span className="sr-only">Change study target date</span>
-                    <input type="date" value={dateToInputValue(targetDate)} onChange={handleTargetChange} aria-label="Change study target date" />
-                </label>
-            </section>
             <section className="planning-summary" aria-label="Study pace">
-                {[
-                    ['Days remaining', daysRemaining],
-                    ['Daily question target', `${dailyQuestionTarget.toFixed(2)} / day`],
-                    ['Questions left', remainingQuestions],
-                    ['Videos left', videoProgressLoaded ? remainingVideos : 'Loading']
-                ].map(([label, value]) => <div className="planning-card" key={label}>
-                    <div className="planning-eyebrow">{label}</div><strong>{value}</strong>
-                </div>)}
+                <div className="planning-summary-card"><span className="planning-summary-icon"><Calendar size={17} /></span><div><span>Time remaining</span><strong>{daysRemaining}<small> days</small></strong></div><em>{weeksRemaining} weeks</em></div>
+                <div className="planning-summary-card"><span className="planning-summary-icon"><Target size={17} /></span><div><span>Questions left</span><strong>{remainingQuestions}</strong></div><em>{dailyQuestionTarget.toFixed(1)} per day</em></div>
+                <div className="planning-summary-card"><span className="planning-summary-icon"><CirclePlay size={17} /></span><div><span>A2Z videos left</span><strong>{videoProgressLoaded ? remainingVideos : '…'}</strong></div><em>{videoProgressLoaded && daysRemaining ? `${(remainingVideos / daysRemaining).toFixed(1)} per day` : 'Syncing progress'}</em></div>
+                <div className="planning-summary-card planning-progress-summary"><span className="planning-summary-icon"><CheckCircle2 size={17} /></span><div><span>Question progress</span><strong>{progressPercent}%</strong></div><div className="planning-track"><span style={{ width: progressPercent + '%' }} /></div><em>{totalSolved} of {totalQuestions} solved</em></div>
             </section>
             <section className="planning-card planning-weekly-load" aria-labelledby="weekly-load-title">
                 <div className="planning-weekly-heading">
-                    <div><div className="planning-eyebrow">Deadline-aware pace</div><h2 id="weekly-load-title">Your weekly workload</h2></div>
-                    <span>{weeksRemaining ? `${weeksRemaining} week${weeksRemaining === 1 ? '' : 's'} to go` : 'Target date reached'}</span>
+                    <div><div className="planning-eyebrow">Recommended pace</div><h2 id="weekly-load-title">Your weekly workload</h2><p>Targets adjust as you complete questions or videos.</p></div>
+                    <span className="planning-weeks-pill">{weeksRemaining ? `${weeksRemaining} weeks until target` : 'Target date reached'}</span>
                 </div>
                 <div className="planning-weekly-grid">
-                    <article><span><Target size={16} /> Questions</span><strong>{weeksRemaining ? `${weeklyQuestionTarget} / week` : remainingQuestions ? 'Past due' : 'Complete'}</strong><small>{remainingQuestions} remaining</small></article>
-                    <article><span><BookOpen size={16} /> A2Z videos</span><strong>{weeksRemaining ? `${weeklyVideoTarget} / week` : remainingVideos ? 'Past due' : 'Complete'}</strong><small>{videoProgressLoaded ? `${remainingVideos} remaining` : 'Syncing video progress'}</small></article>
-                    <article><span><Clock size={16} /> Watch time</span><strong>{weeksRemaining ? `${formatWatchTime(weeklyWatchSeconds)} / week` : remainingVideoSeconds ? 'Past due' : 'Complete'}</strong><small>{formatWatchTime(remainingVideoSeconds)} total left</small></article>
+                    <article className="workload-questions"><span><Target size={17} /> Questions</span><strong>{weeksRemaining ? weeklyQuestionTarget : remainingQuestions ? 'Past due' : 'Complete'}</strong><small>per week <b>·</b> {remainingQuestions} remaining</small></article>
+                    <article className="workload-videos"><span><BookOpen size={17} /> A2Z videos</span><strong>{weeksRemaining ? weeklyVideoTarget : remainingVideos ? 'Past due' : 'Complete'}</strong><small>per week <b>·</b> {videoProgressLoaded ? `${remainingVideos} remaining` : 'Syncing progress'}</small></article>
+                    <article className="workload-time"><span><Clock size={17} /> Watch time</span><strong>{weeksRemaining ? formatWatchTime(weeklyWatchSeconds) : remainingVideoSeconds ? 'Past due' : 'Complete'}</strong><small>per week <b>·</b> {formatWatchTime(remainingVideoSeconds)} total left</small></article>
                 </div>
-                <p className="planning-weekly-note">The weekly targets recalculate when a question is solved, an A2Z video is marked complete, or you change the deadline.</p>
             </section>
             <section className="planning-daily-section" aria-labelledby="daily-plan-title">
-                <div className="planning-phase-heading"><h2 id="daily-plan-title">This week, day by day</h2><span>Missed work is spread over the days still available</span></div>
+                <div className="planning-phase-heading"><div><div className="planning-eyebrow">Weekly view</div><h2 id="daily-plan-title">This week</h2></div><span>Completed counts are read from your activity automatically.</span></div>
                 <div className="planning-daily-grid">
                     {dailyPlan.map(day => {
                         const dayLabel = day.date.toLocaleDateString(undefined, { weekday: 'short' });
                         const dateLabel = day.date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
                         const hasActivity = day.questionsDone > 0 || day.videosDone > 0;
                         const stateClass = day.isToday ? 'is-today' : day.isPast && hasActivity ? 'has-activity' : day.isPast ? 'is-missed' : day.isAfterDeadline ? 'is-after-deadline' : 'is-upcoming';
+                        const questionPercent = day.questions ? Math.min(100, Math.round(day.questionsDone / day.questions * 100)) : 0;
+                        const videoPercent = day.videos ? Math.min(100, Math.round(day.videosDone / day.videos * 100)) : 0;
                         return <article className={`planning-day ${stateClass}`} key={day.dateKey}>
                             <div className="planning-day-heading"><strong>{dayLabel}</strong><span>{dateLabel}</span></div>
                             <div className="planning-day-state">{day.isToday ? 'Today' : day.isPast ? (hasActivity ? 'Activity logged' : 'Missed · workload rolled forward') : day.isAfterDeadline ? 'After deadline' : 'Upcoming'}</div>
-                            {day.isPast ? hasActivity && <div className="planning-day-tasks">
-                                <span><strong>{day.questionsDone}</strong> questions done</span>
-                                <span><strong>{day.videosDone}</strong> videos done</span>
-                                {day.videosDone > 0 && <span><strong>{formatWatchTime(day.watchSecondsDone)}</strong> watched</span>}
-                            </div> : !day.isAfterDeadline && <div className="planning-day-tasks">
-                                <span><strong>{day.questionsDone} / {day.questions}</strong> questions</span>
-                                <span><strong>{day.videosDone} / {day.videos}</strong> videos</span>
-                                <span><strong>{formatWatchTime(day.watchSecondsDone)} / {formatWatchTime(day.watchSeconds)}</strong> watch time</span>
+                            {day.isPast ? hasActivity && <div className="planning-day-activity">
+                                <span><CheckCircle2 size={14} /> <strong>{day.questionsDone}</strong> questions</span>
+                                <span><CheckCircle2 size={14} /> <strong>{day.videosDone}</strong> videos</span>
+                                {day.videosDone > 0 && <small>{formatWatchTime(day.watchSecondsDone)} watched</small>}
+                            </div> : !day.isAfterDeadline && <div className="planning-day-targets">
+                                <div><span>Questions</span><strong>{day.questionsDone}<i> / {day.questions}</i></strong><div className="planning-day-track"><span style={{ width: questionPercent + '%' }} /></div></div>
+                                <div><span>Videos</span><strong>{day.videosDone}<i> / {day.videos}</i></strong><div className="planning-day-track video"><span style={{ width: videoPercent + '%' }} /></div></div>
+                                <small><Clock size={13} /> {formatWatchTime(day.watchSecondsDone)} done <b>·</b> {formatWatchTime(day.watchSeconds)} planned</small>
                             </div>}
                         </article>;
                     })}
                 </div>
-                <p className="planning-weekly-note">Done counts come from your recorded question solves and A2Z video completions. Targets recalculate from what remains and the deadline.</p>
             </section>
-            <section className="planning-card planning-overall">
-                <div className="planning-progress"><strong>Overall question progress</strong><strong>{progressPercent}%</strong></div>
-                <div className="planning-track"><span style={{ width: progressPercent + '%' }} /></div>
-                <p>{totalSolved} of {totalQuestions} questions solved</p>
-            </section>
-            <div className="planning-phase-heading"><h2>Monthly schedule</h2><span>Expand a month for weekly details</span></div>
+            <div className="planning-phase-heading planning-months-heading"><div><div className="planning-eyebrow">Long range</div><h2>Monthly schedule</h2></div><span>Open a month to see its weekly question targets.</span></div>
             <div className="planning-months">
                 {[...monthlyPlan.filter(month => !month.isPast), ...monthlyPlan.filter(month => month.isPast).reverse()].map((month, index, orderedMonths) => <React.Fragment key={month.month}>
                     {month.isPast && (index === 0 || !orderedMonths[index - 1].isPast) &&
@@ -302,8 +283,8 @@ const StudyPlan = ({ topics }) => {
                     <section className="planning-month">
                         <button className="planning-month-toggle" aria-expanded={expandedMonth === month.month}
                             onClick={() => setExpandedMonth(expandedMonth === month.month ? null : month.month)}>
-                            <span><strong>{month.month}</strong>{month.isCurrent && <small>Current</small>}</span>
-                            <span>{month.achieved} solved · {month.target} target</span>
+                            <span className="planning-month-name"><strong>{month.month}</strong>{month.isCurrent && <small>Current</small>}{month.isPast && <small className="past">Past</small>}</span>
+                            <span className="planning-month-progress"><b>{month.achieved}</b> solved <i>of</i> {month.target} target<div className="planning-month-track"><span style={{ width: `${month.target ? Math.min(100, month.achieved / month.target * 100) : 0}%` }} /></div></span>
                             {expandedMonth === month.month ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                         </button>
                         {expandedMonth === month.month && <div className="planning-weeks">

@@ -4,7 +4,7 @@ import { getFirestore, doc, onSnapshot } from 'firebase/firestore';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
     PanelsTopLeft, LibraryBig, Activity, Route, CalendarDays,
-    Bookmark, BookOpen, CodeXml, Flame, Trophy, ListChecks, ExternalLink, ChevronDown, Clock3,
+    Bookmark, BookOpen, CodeXml, Flame, Trophy, ListChecks, ExternalLink, ChevronDown, Clock3, Settings2,
 } from 'lucide-react';
 import './Navbar.css';
 import './NavigationMenu.css';
@@ -16,8 +16,9 @@ const mainLinks = [
     { to: '/a2z-dsa', icon: BookOpen, label: 'A2Z DSA' },
     { to: '/activity', icon: Activity, label: 'Activity' },
     { to: '/roadmap', icon: Route, label: 'Roadmap' },
-    { to: '/plan', icon: CalendarDays, label: 'Study Plan' },
-    { to: '/bookmarks', icon: Bookmark, label: 'Saved' }
+    { to: '/plan', icon: CalendarDays, label: 'Plan' },
+    { to: '/bookmarks', icon: Bookmark, label: 'Saved' },
+    { to: '/settings', icon: Settings2, label: 'Settings' }
 ];
 
 const sheets = [
@@ -28,7 +29,7 @@ const sheets = [
 ];
 
 const shortcuts = [
-    { href: 'https://takeuforward.org/prep-hub/strivers-75-sheet', icon: ListChecks, label: "Striver's 75 Sheet" },
+    { href: 'https://takeuforward.org/prep-hub/strivers-75-sheet', icon: ListChecks, label: "Striver's 75" },
     { href: 'https://takeuforward.org/commit-45', icon: BookOpen, label: 'Commit 45' }
 ];
 
@@ -172,7 +173,6 @@ const Navbar = ({ topics = [] }) => {
         <header className="app-navbar">
             <Link to="/" className="navbar-brand" aria-label="AlgoAtlas overview" onClick={closeMenu}>
                 <img className="navbar-logo" src="/algoatlas.svg" alt="" />
-                <span className="navbar-brand-name">AlgoAtlas</span>
             </Link>
             <nav id="main-navigation" className="navbar-links" aria-label="Main navigation">
                 {mainLinks.map(({ to, icon: Icon, label }, index) => (

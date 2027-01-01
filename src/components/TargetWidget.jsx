@@ -7,6 +7,7 @@ import { a2zDurations } from '../data/a2zDurations';
 import { getQuestionIdentity, getUniqueQuestions } from '../utils/questionIdentity';
 import { submissionData } from '../data/submissions';
 import { getStudyDateKey } from '../utils/studyDay';
+import './TargetWidget.css';
 
 const ESTIMATED_MINUTES_BY_DIFFICULTY = { easy: 20, medium: 35, hard: 55 };
 
@@ -182,6 +183,10 @@ const TargetWidget = ({ topics, inline = false }) => {
         };
     }, [topics, a2zCompleted, a2zSubmissions, targetDate, now]);
 
+    const todayQuestionPercent = stats.todayQuestionTarget ? Math.min(100, stats.questionDoneToday / stats.todayQuestionTarget * 100) : 0;
+    const todayVideoPercent = stats.todayVideoTarget ? Math.min(100, stats.videoDoneToday / stats.todayVideoTarget * 100) : 0;
+    const todayWatchPercent = stats.todayWatchTimeTarget ? Math.min(100, stats.videoDoneSecondsToday / stats.todayWatchTimeTarget * 100) : 0;
+
     return (
         <div className={inline ? 'target-widget-inline' : undefined} style={inline ? {} : {
             position: 'fixed',
@@ -190,108 +195,30 @@ const TargetWidget = ({ topics, inline = false }) => {
             zIndex: 1000,
             pointerEvents: 'none'
         }}>
-            <div className="glass-card" style={{
-                padding: '0.5rem 0.8rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.4rem',
-                background: 'rgba(255, 255, 255, 0.95)',
-                backdropFilter: 'blur(10px)',
-                border: '1px solid rgba(59, 130, 246, 0.2)',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
-                pointerEvents: 'auto',
-                animation: 'slideIn 0.5s ease-out',
-                width: '260px'
-            }}>
-                {/* Header */}
-                <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.25rem',
-                    fontSize: '0.6rem',
-                    fontWeight: 800,
-                    color: 'var(--text-muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                    borderBottom: '1px solid #eee3d8',
-                    paddingBottom: '0.25rem'
-                }}>
-                    <Target size={10} color="var(--primary)" />
-                    <span>Target:- {formatStudyTargetLabel(targetDate)}</span>
+            <div className="glass-card target-card">
+                <div className="target-card-heading">
+                    <span className="target-heading-icon"><Target size={15} /></span>
+                    <div><span>Study target</span><strong>{formatStudyTargetLabel(targetDate)}</strong></div>
                 </div>
-
-                {/* Grid Layout to align rate and counts */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1.2fr auto 1fr', gap: '0.6rem', alignItems: 'center' }}>
-                    {/* Left Column: Rates */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                        {/* Q Rate */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }} title="Estimated at 20 minutes per easy, 35 per medium, and 55 per hard question.">
-                            <div style={{ fontSize: '0.9rem', fontWeight: 900, color: 'var(--text-main)', display: 'flex', alignItems: 'baseline', gap: '0.25rem' }}>
-                                <span style={{ color: 'var(--primary)' }}>{stats.perDayQ}</span>
-                                <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: 700 }}>Q/Day</span>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.15rem', fontSize: '0.75rem', fontWeight: 800, color: '#059669' }}>
-                                <Clock size={9} />
-                                <span>{stats.dailyTimeQ}</span>
-                            </div>
-                        </div>
-                        
-                        {/* V Rate */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }}>
-                            <div style={{ fontSize: '0.9rem', fontWeight: 900, color: 'var(--text-main)', display: 'flex', alignItems: 'baseline', gap: '0.25rem' }}>
-                                <span style={{ color: 'var(--primary)' }}>{stats.perDayV}</span>
-                                <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: 700 }}>V/Day</span>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.15rem', fontSize: '0.75rem', fontWeight: 800, color: '#059669' }}>
-                                <Clock size={9} />
-                                <span>{stats.dailyTimeV}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Middle Column: Vertical Divider */}
-                    <div style={{ width: '1px', alignSelf: 'stretch', background: '#dfcfc0' }}></div>
-
-                    {/* Right Column: Remaining Counts */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', alignItems: 'center' }}>
-                        {/* Q Remaining */}
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                            <div style={{ fontSize: '0.85rem', fontWeight: 900, color: 'var(--text-main)' }}>
-                                {stats.remainingQ}
-                            </div>
-                            <div style={{ fontSize: '0.55rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                                Q Left
-                            </div>
-                        </div>
-                        
-                        {/* V Remaining */}
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                            <div style={{ fontSize: '0.85rem', fontWeight: 900, color: 'var(--text-main)' }}>
-                                {stats.remainingV}
-                            </div>
-                            <div style={{ fontSize: '0.55rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                                V Left
-                            </div>
-                        </div>
-                    </div>
+                <div className="target-metrics">
+                    <article className="target-metric target-question-metric">
+                        <div className="target-metric-top"><span className="target-metric-name">Questions</span><span className="target-left-count"><strong>{stats.remainingQ}</strong> left</span></div>
+                        <div className="target-rate"><strong>{stats.perDayQ}</strong><span>per day</span></div>
+                        <div className="target-time"><Clock size={12} />{stats.dailyTimeQ.replace('/Day', '')} study time / day</div>
+                    </article>
+                    <article className="target-metric target-video-metric">
+                        <div className="target-metric-top"><span className="target-metric-name">A2Z videos</span><span className="target-left-count"><strong>{stats.remainingV}</strong> left</span></div>
+                        <div className="target-rate"><strong>{stats.perDayV}</strong><span>per day</span></div>
+                        <div className="target-time"><Clock size={12} />{stats.dailyTimeV.replace('/Day', '')} watch time / day</div>
+                    </article>
                 </div>
                 <section className="target-today-summary" aria-label="Today's study target">
-                    <div className="target-today-heading">
-                        <strong>Today</strong>
-                        <time dateTime={stats.todayKey}>{now.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</time>
-                    </div>
-                    <div className="target-today-line"><span><strong>{stats.questionDoneToday} / {stats.todayQuestionTarget}</strong> questions</span></div>
-                    <div className="target-today-line"><span><strong>{stats.videoDoneToday} / {stats.todayVideoTarget}</strong> videos</span></div>
-                    <div className="target-today-line"><span><strong>{formatWatchTime(stats.videoDoneSecondsToday)} / {formatWatchTime(stats.todayWatchTimeTarget)}</strong> watch time</span></div>
+                    <div className="target-today-heading"><div><span className="target-today-dot" /><strong>Today</strong></div><time dateTime={stats.todayKey}>{now.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</time></div>
+                    <div className="target-today-line"><span>Questions</span><strong>{stats.questionDoneToday}<i> / {stats.todayQuestionTarget}</i></strong><div className="target-today-track"><span style={{ width: `${todayQuestionPercent}%` }} /></div></div>
+                    <div className="target-today-line"><span>Videos</span><strong>{stats.videoDoneToday}<i> / {stats.todayVideoTarget}</i></strong><div className="target-today-track video"><span style={{ width: `${todayVideoPercent}%` }} /></div></div>
+                    <div className="target-today-line"><span>Watch time</span><strong>{formatWatchTime(stats.videoDoneSecondsToday)}<i> / {formatWatchTime(stats.todayWatchTimeTarget)}</i></strong><div className="target-today-track time"><span style={{ width: `${todayWatchPercent}%` }} /></div></div>
                 </section>
             </div>
-            
-            <style>{`
-                @keyframes slideIn {
-                    from { transform: translateX(20px); opacity: 0; }
-                    to { transform: translateX(0); opacity: 1; }
-                }
-            `}</style>
         </div>
     );
 };

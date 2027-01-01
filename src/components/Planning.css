@@ -168,3 +168,129 @@
 .roadmap-complete .planning-track span { background: #a4d9ae; }
 .roadmap-complete .roadmap-levels span { background: #e6f2e5; }
 .roadmap-complete .roadmap-status { color: #d0f8d7; }
+
+/* Study plan hierarchy */
+.planning-page { max-width: 1500px !important; }
+.planning-page > .planning-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: clamp(1.1rem, 2vw, 1.75rem) clamp(1.2rem, 2.6vw, 2.2rem) !important;
+    margin-bottom: 1rem !important;
+    background: linear-gradient(115deg, #401423, #632439) !important;
+    border: 1px solid #986677;
+    border-radius: 16px;
+}
+.planning-hero-copy { min-width: 0; }
+.planning-page > .planning-hero .planning-eyebrow { color: #e8cba8; }
+.planning-page > .planning-hero .section-title { margin: .12rem 0 .2rem; color: #fff3e5 !important; }
+.planning-page > .planning-hero p { margin: 0; color: #e5cec5 !important; }
+.planning-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .75rem;
+    margin-bottom: .8rem;
+}
+.planning-summary-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: .12rem .65rem;
+    min-width: 0;
+    padding: .85rem .95rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: linear-gradient(120deg, #fffaf3, #f5eae1);
+    box-shadow: 0 3px 12px rgba(65, 26, 38, .045);
+}
+.planning-summary-icon { display: grid; place-items: center; width: 36px; height: 36px; grid-row: span 2; border-radius: 10px; color: var(--primary); background: #f3e5e4; }
+.planning-summary-card > div:nth-child(2) { display: grid; gap: .12rem; }
+.planning-summary-card > div:nth-child(2) > span { color: var(--text-muted); font-size: .74rem; font-weight: 650; }
+.planning-summary-card > div:nth-child(2) > strong { color: var(--text-main); font-size: 1.2rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.planning-summary-card > div:nth-child(2) > strong small { font-size: .72rem; color: var(--text-muted); }
+.planning-summary-card em { grid-column: 2; color: var(--text-muted); font-size: .7rem; font-style: normal; }
+.planning-progress-summary .planning-track { grid-column: 2; margin-top: .15rem; }
+.planning-progress-summary em { margin-top: .05rem; }
+.planning-weekly-load { margin-top: 0; padding: 1.15rem 1.25rem; }
+.planning-weekly-heading { align-items: center; }
+.planning-weekly-heading h2 { margin: .12rem 0 0; font-size: 1.35rem; }
+.planning-weekly-heading p { margin: .15rem 0 0; color: var(--text-muted); font-size: .8rem; }
+.planning-weeks-pill { padding: .38rem .65rem; border: 1px solid var(--border); border-radius: 99px; background: #f5eee5; color: var(--text-muted); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.planning-weekly-grid { gap: .75rem; margin-top: 1rem; }
+.planning-weekly-grid article { gap: .4rem; padding: .85rem 1rem; border-radius: 11px; background: #f8f2eb; }
+.planning-weekly-grid article > span { font-size: .83rem; }
+.planning-weekly-grid article > strong { font-size: 1.45rem; line-height: 1.15; color: var(--text-main); font-variant-numeric: tabular-nums; }
+.planning-weekly-grid article > small { color: var(--text-muted); font-size: .75rem; }
+.planning-weekly-grid article > small b { padding: 0 .15rem; color: #bd9c8f; }
+.planning-weekly-grid .workload-questions { border-top: 3px solid #6b2d40; }
+.planning-weekly-grid .workload-videos { border-top: 3px solid #c58b38; }
+.planning-weekly-grid .workload-time { border-top: 3px solid #5b9c79; }
+.planning-daily-section { margin-top: 1.35rem; }
+.planning-phase-heading { margin: 0 0 .7rem; align-items: end; }
+.planning-phase-heading > div { display: grid; gap: .12rem; }
+.planning-phase-heading h2 { margin: 0; font-size: 1.35rem; }
+.planning-phase-heading span { font-size: .78rem; }
+.planning-daily-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .55rem; }
+.planning-day { min-height: 190px; padding: .75rem; border-radius: 11px; box-shadow: 0 2px 8px rgba(65, 26, 38, .035); }
+.planning-day.is-today { border-color: #8e5263; background: linear-gradient(160deg, #fffaf3, #f8efea); box-shadow: 0 0 0 2px #6b2d40 inset, 0 4px 12px rgba(65, 26, 38, .07); }
+.planning-day-heading strong { font-size: .92rem; }
+.planning-day-heading span { font-size: .75rem; }
+.planning-day-state { min-height: 1.3rem; margin-top: .25rem; font-size: .72rem; }
+.planning-day-targets { display: grid; gap: .55rem; margin-top: .4rem; }
+.planning-day-targets > div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .16rem .35rem; color: var(--text-muted); font-size: .7rem; }
+.planning-day-targets > div > strong { color: var(--text-main); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.planning-day-targets > div > strong i { color: var(--text-muted); font-style: normal; font-weight: 500; }
+.planning-day-track { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 99px; background: #e8ddd4; }
+.planning-day-track > span { display: block; height: 100%; border-radius: inherit; background: #6b2d40; }
+.planning-day-track.video > span { background: #c58b38; }
+.planning-day-targets > small { display: flex; align-items: center; gap: .25rem; margin-top: .05rem; color: var(--text-muted); font-size: .65rem; white-space: nowrap; }
+.planning-day-targets > small svg { color: #5b9c79; flex: none; }
+.planning-day-targets > small b { color: #bd9c8f; }
+.planning-day-activity { display: grid; gap: .45rem; margin-top: .55rem; color: var(--text-muted); font-size: .72rem; }
+.planning-day-activity > span { display: flex; align-items: center; gap: .28rem; }
+.planning-day-activity svg { color: #5b9c79; }
+.planning-day-activity strong { color: var(--text-main); }
+.planning-day-activity small { color: var(--text-muted); font-size: .68rem; }
+.planning-months-heading { margin-top: 1.5rem; }
+.planning-months { gap: .55rem; }
+.planning-month { overflow: hidden; border-radius: 11px; }
+.planning-month-toggle { gap: 1rem; min-height: 64px; padding: .75rem 1rem; }
+.planning-month-name { display: flex; align-items: center; gap: .5rem; flex: 1; }
+.planning-month-name strong { font-size: .92rem; }
+.planning-month-toggle small { margin: 0; font-size: .65rem; font-weight: 750; }
+.planning-month-toggle small.past { color: var(--text-muted); background: #f2ece5; }
+.planning-month-progress { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: .25rem .35rem; width: min(330px, 48%); color: var(--text-muted); font-size: .75rem; }
+.planning-month-progress b { color: var(--text-main); font-size: .86rem; }
+.planning-month-progress i { font-style: normal; }
+.planning-month-track { grid-column: 1 / -1; height: 5px; overflow: hidden; border-radius: 99px; background: #e8ddd4; }
+.planning-month-track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6b2d40, #a45c70); }
+.planning-weeks { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: .8rem 1rem 1rem; }
+.planning-week { gap: .15rem; padding: .75rem; border: 1px solid #eee2d8; background: #f8f2eb; }
+.planning-week strong { color: var(--text-main); font-variant-numeric: tabular-nums; }
+.planning-week span { font-size: .72rem; }
+@media (max-width: 1100px) {
+    .planning-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .planning-daily-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+    .planning-page > .planning-hero { align-items: stretch; flex-direction: column; gap: 1rem; }
+    .planning-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .planning-weekly-heading { align-items: flex-start; flex-direction: column; }
+    .planning-weekly-grid { grid-template-columns: 1fr; }
+    .planning-daily-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .planning-day { min-height: 175px; }
+    .planning-month-toggle { gap: .55rem; padding: .7rem; }
+    .planning-month-progress { width: 42%; font-size: .68rem; }
+    .planning-weeks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 430px) {
+    .planning-summary { grid-template-columns: 1fr 1fr; gap: .45rem; }
+    .planning-summary-card { padding: .7rem; gap: .1rem .45rem; }
+    .planning-summary-icon { width: 30px; height: 30px; }
+    .planning-summary-card > div:nth-child(2) > strong { font-size: 1rem; }
+    .planning-summary-card em { font-size: .64rem; }
+    .planning-daily-grid { grid-template-columns: 1fr 1fr; }
+    .planning-month-toggle { flex-wrap: wrap; }
+    .planning-month-name { flex-basis: 100%; }
+    .planning-month-progress { width: calc(100% - 30px); }
+}

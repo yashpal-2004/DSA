@@ -1,0 +1,56 @@
+.target-widget-inline .target-card {
+    display: grid !important;
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.2fr);
+    grid-template-rows: auto 1fr;
+    align-items: stretch;
+    gap: .5rem .6rem !important;
+    width: 100% !important;
+    min-width: 0;
+    padding: .6rem !important;
+    border: 1px solid #e4d1c1 !important;
+    border-radius: 12px !important;
+    background: #fffaf2 !important;
+    box-shadow: 0 4px 14px rgba(53, 22, 34, .08) !important;
+    color: var(--text-main);
+    animation: target-card-enter .25s ease-out;
+}
+.target-card-heading { display: flex; align-items: center; gap: .4rem; grid-column: 1 / -1; padding-bottom: .35rem; border-bottom: 1px solid #eaded3; }
+.target-heading-icon { display: grid; place-items: center; width: 23px; height: 23px; flex: none; border-radius: 7px; background: #f2e5e1; color: var(--primary); }
+.target-card-heading > div { display: flex; flex-direction: column; gap: .02rem; min-width: 0; }
+.target-card-heading > div > span { color: var(--text-muted); font-size: .57rem; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+.target-card-heading > div > strong { color: var(--text-main); font-size: .75rem; line-height: 1.15; }
+.target-metrics { display: grid; align-content: center; gap: .35rem; min-width: 0; grid-column: 2; grid-row: 2; }
+.target-metric { min-width: 0; padding: .38rem .45rem; border: 1px solid #eee3d8; border-radius: 8px; background: #fdf8f0; }
+.target-metric-top { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.target-metric-name { color: var(--text-main); font-size: .67rem; font-weight: 750; }
+.target-left-count { display: inline-flex; align-items: baseline; gap: .15rem; color: var(--text-muted); font-size: .58rem; white-space: nowrap; }
+.target-left-count strong { color: var(--primary); font-size: .72rem; font-weight: 850; font-variant-numeric: tabular-nums; }
+.target-rate { display: flex; align-items: baseline; gap: .25rem; margin-top: .03rem; }
+.target-rate strong { color: var(--primary); font-size: 1rem; font-weight: 850; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.target-rate > span { color: var(--text-muted); font-size: .61rem; font-weight: 650; }
+.target-time { display: flex; align-items: center; gap: .2rem; margin-top: .08rem; color: #3b896b; font-size: .59rem; font-weight: 700; }
+.target-time svg { flex: none; }
+.target-today-summary { display: grid; align-content: center; gap: .3rem; min-width: 0; grid-column: 1; grid-row: 2; padding: .42rem .48rem; border: 1px solid #eaded3; border-radius: 8px; background: #f7f0e8; }
+.target-today-heading { display: flex; align-items: center; justify-content: space-between; gap: .3rem; margin-bottom: .02rem; }
+.target-today-heading > div { display: flex; align-items: center; gap: .35rem; }
+.target-today-dot { width: 6px; height: 6px; border-radius: 50%; background: #55a77a; box-shadow: 0 0 0 2px #55a77a20; }
+.target-today-heading strong { color: var(--text-main); font-size: .7rem; }
+.target-today-heading time { color: var(--text-muted); font-size: .59rem; }
+.target-today-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .12rem .25rem; color: var(--text-muted); font-size: .58rem; }
+.target-today-line > strong { color: var(--text-main); font-size: .6rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.target-today-line > strong i { color: var(--text-muted); font-style: normal; font-weight: 550; }
+.target-today-track { grid-column: 1 / -1; height: 2px; overflow: hidden; border-radius: 99px; background: #e4d8cc; }
+.target-today-track > span { display: block; height: 100%; border-radius: inherit; background: #6b2d40; transition: width .25s ease; }
+.target-today-track.video > span { background: #c48b38; }
+.target-today-track.time > span { background: #4c9872; }
+@keyframes target-card-enter { from { transform: translateX(8px); opacity: .6; } to { transform: translateX(0); opacity: 1; } }
+
+@media (max-width: 800px) {
+    .workspace-target-slot .target-widget-inline .target-card { max-width: 360px; }
+}
+@media (max-width: 420px) {
+    .target-widget-inline .target-card { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: .4rem !important; }
+    .target-today-summary { padding-inline: .38rem; }
+    .target-today-line { font-size: .54rem; }
+    .target-today-line > strong { font-size: .56rem; }
+}

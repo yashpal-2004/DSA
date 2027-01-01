@@ -35,6 +35,7 @@ const ActivityTracker = lazy(() => import('./components/ActivityTracker'));
 const LeetCodeSheet = lazy(() => import('./components/LeetCodeSheet'));
 const Hot150Sheet = lazy(() => import('./components/Hot150Sheet'));
 const StudyPlan = lazy(() => import('./components/StudyPlan'));
+const SettingsPage = lazy(() => import('./components/SettingsPage'));
 const A2ZDsaSheet = lazy(() => import('./components/A2ZDsaSheet'));
 
 function ScrollToTop() {
@@ -436,6 +437,7 @@ function App() {
               <Route path="/bookmarks" element={<ErrorBoundary><BookmarkPage topics={topics} onToggleBookmark={handleToggleBookmark} onToggleSolved={handleToggleSolved} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
               <Route path="/activity" element={<ErrorBoundary><ActivityTracker topics={topics} /></ErrorBoundary>} />
               <Route path="/plan" element={<ErrorBoundary><StudyPlan topics={topics} /></ErrorBoundary>} />
+              <Route path="/settings" element={<ErrorBoundary><SettingsPage /></ErrorBoundary>} />
               <Route path="/leetcode" element={<ErrorBoundary><LeetCodeSheet topics={coreTopics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
               <Route path="/hot150" element={<ErrorBoundary><Hot150Sheet topics={topics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} onAddQuestion={handleAddQuestion} /></ErrorBoundary>} />
               <Route path="/a2z-dsa" element={<ErrorBoundary><A2ZDsaSheet /></ErrorBoundary>} />
