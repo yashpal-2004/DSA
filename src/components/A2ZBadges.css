@@ -218,7 +218,7 @@
 .a2z-75day-lesson { display: flex; align-items: center; gap: .3rem; overflow: hidden; color: #79686a; font-size: .66rem; text-overflow: ellipsis; white-space: nowrap; }
 .a2z-75day-lesson svg { flex: 0 0 auto; color: #a2777d; }
 .a2z-75day-actions { display: flex; align-items: center; justify-content: flex-end; gap: .35rem; }
-.a2z-75day-state { display: inline-flex; align-items: center; gap: .22rem; padding: .25rem .45rem; border: 1px solid #dfd0c2; border-radius: 99px; background: #fffaf4; color: #7c6b67; font-size: .61rem; white-space: nowrap; }
+.a2z-75day-state { display: inline-flex; align-items: center; gap: .22rem; padding: .25rem .45rem; border: 1px solid #dfd0c2; border-radius: 99px; background: #fffaf4; color: #7c6b67; font: inherit; font-size: .61rem; font-weight: 750; white-space: nowrap; cursor: pointer; }
 .a2z-75day-state svg { flex: 0 0 auto; }
 .a2z-75day-state.is-done { border-color: #c1ddc7; background: #eaf4eb; color: #287456; }
 .a2z-75day-play, .a2z-75day-open { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-height: 32px; padding: .35rem .6rem; border: 1px solid #ddcbbd; border-radius: 9px; background: #fffaf4; color: var(--primary); font-size: .68rem; font-weight: 800; text-decoration: none; cursor: pointer; transition: .16s ease; }

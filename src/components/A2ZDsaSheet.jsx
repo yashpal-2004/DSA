@@ -768,16 +768,22 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onImportSolvedQuestions, onT
                             {section.items.map((item, itemIndex) => {
                                 const video = item.video;
                                 const isCompleted = !!completedMap[video.id];
+                                const leetcodeNumber = video.leetcode?.num?.match(/\d+/)?.[0];
                                 const mainQuestion = findMainSheetQuestionForVideo(topics, item, video);
                                 const isMainQuestionSolved = !!mainQuestion?.solved;
                                 return <article key={section.title + item.title} className="a2z-75day-item">
                                     <span className="a2z-75day-index">{String(itemIndex + 1).padStart(2, '0')}</span>
                                     <div className="a2z-75day-question">
                                         <div className="a2z-75day-question-title"><strong>{item.title}</strong><span className={'a2z-75day-level level-' + item.level.toLowerCase()}>{item.level === 'Core' ? <CheckCircle size={12} /> : <Flame size={12} />}{item.level}</span></div>
-                                        <span className="a2z-75day-lesson"><Film size={13} /> A2Z lesson: {video.title}</span>
+                                        <span className="a2z-75day-lesson"><Film size={13} /> A2Z lesson: {video.title}{leetcodeNumber && <> · LeetCode #{leetcodeNumber}</>}</span>
                                     </div>
                                     <div className="a2z-75day-actions">
-                                        <span className={'a2z-75day-state' + (isCompleted ? ' is-done' : '')}>{isCompleted ? <CheckCircle size={13} /> : <Play size={12} />}{isCompleted ? 'Video done' : 'Video open'}</span>
+                                        <button type="button" className={'a2z-75day-state' + (isCompleted ? ' is-done' : '')}
+                                            onClick={() => handleToggleCompleted(video.id)} aria-pressed={isCompleted}
+                                            title={isCompleted ? 'Mark A2Z video incomplete' : 'Mark A2Z video complete'}
+                                            aria-label={isCompleted ? `Mark ${item.title} A2Z video incomplete` : `Mark ${item.title} A2Z video complete`}>
+                                            {isCompleted ? <CheckCircle size={13} /> : <Play size={12} />}{isCompleted ? 'Video done' : 'Mark video done'}
+                                        </button>
                                         {mainQuestion && <button type="button" className={'a2z-75day-check' + (isMainQuestionSolved ? ' is-done' : '')} onClick={() => onToggleSolved?.(mainQuestion.topicId, mainQuestion.id)} aria-pressed={isMainQuestionSolved} title={isMainQuestionSolved ? 'Mark main sheet question unsolved' : 'Mark main sheet question solved'} aria-label={isMainQuestionSolved ? 'Mark ' + item.title + ' unsolved in the main sheet' : 'Mark ' + item.title + ' solved in the main sheet'}>
                                             <CheckCircle size={19} strokeWidth={2.3} />
                                         </button>}

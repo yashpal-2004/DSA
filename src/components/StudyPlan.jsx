@@ -21,6 +21,10 @@ function calendarDayDifference(from, to) {
     return Math.round((toUtc - fromUtc) / 86400000);
 }
 
+function dateFromStudyKey(key) {
+    return new Date(`${key}T12:00:00`);
+}
+
 function dailyShare(total, days, index) {
     if (days <= 0 || index < 0 || index >= days) return 0;
     return Math.floor(total / days) + (index < total % days ? 1 : 0);
@@ -87,7 +91,8 @@ const StudyPlan = ({ topics }) => {
         });
         return days;
     }, [questionHistory, videoSubmissions]);
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    // Plan dates follow the same 5:30 AM rollover as the activity history.
+    const today = dateFromStudyKey(getStudyDateKey(now));
     const weekStart = addCalendarDays(today, -((today.getDay() + 6) % 7));
     const dailyPlan = Array.from({ length: 7 }, (_, index) => {
         const date = addCalendarDays(weekStart, index);
@@ -123,7 +128,8 @@ const StudyPlan = ({ topics }) => {
 
     const monthlyPlan = useMemo(() => {
         const months = [];
-        const startOfYear = new Date(now.getFullYear(), 0, 1);
+        const studyToday = dateFromStudyKey(getStudyDateKey(now));
+        const startOfYear = new Date(studyToday.getFullYear(), 0, 1);
         const solvedGrouped = {};
         const processedIds = new Set();
         const recordSolve = (dateInput, id) => {
@@ -145,10 +151,10 @@ const StudyPlan = ({ topics }) => {
         while (monthDate <= targetDate) {
             const monthLabel = monthDate.toLocaleString('default', { month: 'long', year: 'numeric' });
             const monthStart = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
-            const isPast = monthStart < new Date(now.getFullYear(), now.getMonth(), 1);
-            const isCurrent = monthDate.getMonth() === now.getMonth() && monthDate.getFullYear() === now.getFullYear();
+            const isPast = monthStart < new Date(studyToday.getFullYear(), studyToday.getMonth(), 1);
+            const isCurrent = monthDate.getMonth() === studyToday.getMonth() && monthDate.getFullYear() === studyToday.getFullYear();
             const monthEnd = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
-            const periodStart = isCurrent ? now.getDate() : 1;
+            const periodStart = isCurrent ? studyToday.getDate() : 1;
             const periodEnd = monthDate.getFullYear() === targetDate.getFullYear() && monthDate.getMonth() === targetDate.getMonth()
                 ? Math.min(monthEnd.getDate(), targetDate.getDate()) : monthEnd.getDate();
             const daysInPlan = isCurrent ? Math.max(1, periodEnd - periodStart + 1) : Math.max(0, periodEnd - periodStart + 1);
