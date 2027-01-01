@@ -6,7 +6,10 @@ const options = [
     ['high', 'Highest progress'], ['low', 'Lowest progress'], ['study', 'Study order']
 ];
 
-export default function SortDropdown({ value, onChange }) {
+export default function SortDropdown({ value, onChange, includeThreshold = false }) {
+    const availableOptions = includeThreshold
+        ? [...options.slice(0, 4), ['threshold', 'Fewest questions to threshold'], options[4]]
+        : options;
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
     const root = useRef(null);
@@ -18,11 +21,11 @@ export default function SortDropdown({ value, onChange }) {
         return () => document.removeEventListener('pointerdown', outside);
     }, [open]);
     const show = () => {
-        setActive(Math.max(0, options.findIndex(([id]) => id === value)));
+        setActive(Math.max(0, availableOptions.findIndex(([id]) => id === value)));
         setOpen(true);
     };
     const choose = index => {
-        onChange(options[index][0]);
+        onChange(availableOptions[index][0]);
         setOpen(false);
         trigger.current?.focus();
     };
@@ -32,7 +35,7 @@ export default function SortDropdown({ value, onChange }) {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             if (!open) show();
-            else setActive(i => (i + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length);
+            else setActive(i => (i + (event.key === 'ArrowDown' ? 1 : -1) + availableOptions.length) % availableOptions.length);
         } else if (open && (event.key === 'Enter' || event.key === ' ')) {
             event.preventDefault(); choose(active);
         }
@@ -45,10 +48,10 @@ export default function SortDropdown({ value, onChange }) {
                 aria-controls="mastery-sort-options" aria-haspopup="listbox"
                 aria-activedescendant={open ? 'mastery-sort-option-' + active : undefined}
                 onClick={() => open ? setOpen(false) : show()}>
-                {options.find(([id]) => id === value)?.[1]} <ChevronDown size={16} />
+                {availableOptions.find(([id]) => id === value)?.[1]} <ChevronDown size={16} />
             </button>
             {open && <div className="mastery-sort-menu" id="mastery-sort-options" role="listbox" aria-labelledby="mastery-sort-label">
-                {options.map(([id, label], index) => <div key={id} id={'mastery-sort-option-' + index}
+                {availableOptions.map(([id, label], index) => <div key={id} id={'mastery-sort-option-' + index}
                     role="option" aria-selected={value === id}
                     className={active === index ? 'is-active' : ''}
                     onPointerMove={() => setActive(index)} onMouseDown={event => event.preventDefault()}

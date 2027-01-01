@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarDays, Check, Target } from 'lucide-react';
+import { CalendarDays, Check, BriefcaseBusiness, ExternalLink } from 'lucide-react';
 import {
     dateToInputValue, formatStudyTargetLabel, readStudyTargetDate,
     saveStudyTargetDate, STUDY_TARGET_CHANGED_EVENT
@@ -51,6 +51,19 @@ const SettingsPage = () => {
                 {saved && <span className="settings-saved"><Check size={15} /> Saved</span>}
             </div>
             <p className="settings-help">Changing this date recalculates the daily and weekly question, video, and watch-time workload automatically.</p>
+        </section>
+
+        <section className="settings-section settings-salary-section" aria-labelledby="salary-sources-heading">
+            <div className="settings-section-heading">
+                <span className="settings-icon"><BriefcaseBusiness size={19} /></span>
+                <div><h2 id="salary-sources-heading">Salary range references</h2><p>Sources behind the indicative India package bands shown on the landing page.</p></div>
+            </div>
+            <p className="settings-salary-note">These are broad role and package examples. DSA topic level alone does not predict an offer; company, role, experience, location, and fixed versus total compensation all affect pay.</p>
+            <div className="settings-salary-links">
+                <a href="https://www.weekday.works/post/fresher-salary-tcs-infosys-wipro-accenture" target="_blank" rel="noreferrer">Fresher fixed-pay data <ExternalLink size={14} /></a>
+                <a href="https://resources.criodo.com/salaries/software-engineer-salary-for-freshers/" target="_blank" rel="noreferrer">Crio fresher offers <ExternalLink size={14} /></a>
+                <a href="https://www.levels.fyi/t/software-engineer/levels/entry-level/locations/india" target="_blank" rel="noreferrer">Levels.fyi entry-level compensation <ExternalLink size={14} /></a>
+            </div>
         </section>
     </div>;
 };
