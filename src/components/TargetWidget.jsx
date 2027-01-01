@@ -180,7 +180,7 @@ const TargetWidget = ({ topics, inline = false }) => {
                         <div className="target-metric-top"><span className="target-metric-name">Questions</span><span className="target-left-count"><strong>{stats.remainingQ}</strong><span>left</span></span></div>
                     </article>
                     <article className="target-metric target-video-metric">
-                        <div className="target-metric-top"><span className="target-metric-name">A2Z videos</span><span className="target-left-count"><strong>{stats.remainingV}</strong><span>left</span></span></div>
+                        <div className="target-metric-top"><span className="target-metric-name">Videos</span><span className="target-left-count"><strong>{stats.remainingV}</strong><span>left</span></span></div>
                     </article>
                 </div>
                 <section className="target-today-summary" aria-label="Today's study target">

@@ -53,8 +53,9 @@ const Dashboard = ({ topics, onToggleSolved }) => {
 
     return <section className="analytics-panel" aria-label="Topic analytics">
         <div className="analytics-heading">
-            <div><div className="analytics-kicker"><ChartNoAxesCombined size={15} /> Analytics</div>
-                <h2>Topic mastery</h2><p>Track solved questions and completion thresholds from the roadmap.</p></div>
+            <div>
+                <h2>Topic mastery</h2>
+                </div>
             <SortDropdown value={order} onChange={setOrder} />
         </div>
         <div className="mastery-summary" aria-label="Topic threshold summary">
