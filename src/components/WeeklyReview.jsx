@@ -38,9 +38,9 @@ function timeLabel(seconds = 0) {
     return hours ? `${hours}h ${rest}m` : `${rest}m`;
 }
 function durationFor(id) { return Number(a2zDurations.find(video => String(video.id) === String(id))?.duration || 0); }
-function prettyDelta(value, suffix = '') {
+function prettyDelta(value, period = 'week') {
     if (!value) return 'Same as last week';
-    return `${value > 0 ? '+' : '−'}${Math.abs(value)}${suffix} vs last week`;
+    return `${value > 0 ? '+' : '−'}${Math.abs(value)} vs last ${period}`;
 }
 
 export default function WeeklyReview({ topics }) {
@@ -49,6 +49,7 @@ export default function WeeklyReview({ topics }) {
     const [targetDate, setTargetDate] = useState(readStudyTargetDate);
     const [now, setNow] = useState(() => new Date());
     const [loadError, setLoadError] = useState(false);
+    const [reviewPeriod, setReviewPeriod] = useState('week');
 
     useEffect(() => {
         const app = getApps().find(item => item.name === 'a2z_dsa') || initializeApp(firebaseConfig, 'a2z_dsa');
@@ -112,7 +113,6 @@ export default function WeeklyReview({ topics }) {
 
     const currentStart = useMemo(() => mondayOf(dateFromKey(getStudyDateKey(now))), [now]);
     const currentStartKey = keyFromDate(currentStart);
-    const previousStart = addDays(currentStart, -7);
     const currentWeek = useMemo(() => {
         const endKey = keyFromDate(addDays(currentStart, 7));
         const questions = questionHistory.filter(event => event.date >= currentStartKey && event.date < endKey);
@@ -124,47 +124,74 @@ export default function WeeklyReview({ topics }) {
         });
         return { questions, videos };
     }, [questionHistory, completedVideos, currentStartKey, currentStart]);
-    const previousWeek = useMemo(() => {
-        const startKey = keyFromDate(previousStart);
-        const endKey = currentStartKey;
-        const questions = questionHistory.filter(event => event.date >= startKey && event.date < endKey);
-        const videos = Object.entries(completedVideos).flatMap(([id, timestamp]) => {
-            const numeric = Number(timestamp);
-            if (!Number.isFinite(numeric) || numeric <= 0) return [];
-            const date = getStudyDateKey(new Date(numeric));
-            return date >= startKey && date < endKey ? [{ id, date, duration: durationFor(id) }] : [];
+    const periodStart = reviewPeriod === 'week' ? currentStart : new Date(currentStart.getFullYear(), currentStart.getMonth(), 1, 12);
+    const previousPeriodStart = reviewPeriod === 'week'
+        ? addDays(periodStart, -7)
+        : new Date(periodStart.getFullYear(), periodStart.getMonth() - 1, 1, 12);
+    const periodEnd = reviewPeriod === 'week'
+        ? addDays(periodStart, 7)
+        : new Date(periodStart.getFullYear(), periodStart.getMonth() + 1, 1, 12);
+    const periodStartKey = keyFromDate(periodStart);
+    const periodEndKey = keyFromDate(periodEnd);
+    const previousPeriodStartKey = keyFromDate(previousPeriodStart);
+    const allVideoEvents = useMemo(() => Object.entries(completedVideos).flatMap(([id, timestamp]) => {
+        const numeric = Number(timestamp);
+        if (!Number.isFinite(numeric) || numeric <= 0) return [];
+        return [{ id, date: getStudyDateKey(new Date(numeric)), duration: durationFor(id) }];
+    }), [completedVideos]);
+    const periodData = useMemo(() => ({
+        questions: questionHistory.filter(event => event.date >= periodStartKey && event.date < periodEndKey),
+        videos: allVideoEvents.filter(event => event.date >= periodStartKey && event.date < periodEndKey)
+    }), [questionHistory, allVideoEvents, periodStartKey, periodEndKey]);
+    const previousPeriodData = useMemo(() => ({
+        questions: questionHistory.filter(event => event.date >= previousPeriodStartKey && event.date < periodStartKey),
+        videos: allVideoEvents.filter(event => event.date >= previousPeriodStartKey && event.date < periodStartKey)
+    }), [questionHistory, allVideoEvents, previousPeriodStartKey, periodStartKey]);
+    const chartRows = useMemo(() => {
+        if (reviewPeriod === 'week') return Array.from({ length: 7 }, (_, index) => {
+            const date = addDays(currentStart, index);
+            const key = keyFromDate(date);
+            const questions = periodData.questions.filter(event => event.date === key);
+            const videos = periodData.videos.filter(event => event.date === key);
+            return { key, label: date.toLocaleDateString('en-US', { weekday: 'short' }), sublabel: date.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }), questions, videos, today: key === getStudyDateKey(now) };
         });
-        return { questions, videos };
-    }, [questionHistory, completedVideos, currentStartKey, previousStart]);
-
-    const dayRows = useMemo(() => Array.from({ length: 7 }, (_, index) => {
-        const date = addDays(currentStart, index);
-        const key = keyFromDate(date);
-        const questions = currentWeek.questions.filter(event => event.date === key);
-        const videos = currentWeek.videos.filter(event => event.date === key);
-        return { date, key, questions, videos, seconds: videos.reduce((sum, item) => sum + item.duration, 0) };
-    }), [currentStart, currentWeek]);
+        const monthDays = new Date(periodStart.getFullYear(), periodStart.getMonth() + 1, 0).getDate();
+        const bucketCount = Math.ceil(monthDays / 7);
+        return Array.from({ length: bucketCount }, (_, index) => {
+            const firstDay = index * 7 + 1;
+            const lastDay = Math.min(firstDay + 6, monthDays);
+            const startKey = keyFromDate(new Date(periodStart.getFullYear(), periodStart.getMonth(), firstDay, 12));
+            const endKey = keyFromDate(new Date(periodStart.getFullYear(), periodStart.getMonth(), lastDay + 1, 12));
+            const questions = periodData.questions.filter(event => event.date >= startKey && event.date < endKey);
+            const videos = periodData.videos.filter(event => event.date >= startKey && event.date < endKey);
+            const today = getStudyDateKey(now);
+            return { key: String(index), label: `Week ${index + 1}`, sublabel: `${firstDay}–${lastDay}`, questions, videos, today: today >= startKey && today < endKey };
+        });
+    }, [reviewPeriod, currentStart, periodData, periodStart, periodEnd, now]);
     const topicRows = useMemo(() => {
         const grouped = new Map();
-        currentWeek.questions.forEach(({ question }) => {
+        periodData.questions.forEach(({ question }) => {
             const name = question.topicName || 'Other';
             grouped.set(name, (grouped.get(name) || 0) + 1);
         });
         return [...grouped.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    }, [currentWeek.questions]);
+    }, [periodData.questions]);
     const difficultyRows = useMemo(() => ['Easy', 'Medium', 'Hard'].map(level => ({
         level,
-        count: currentWeek.questions.filter(({ question }) => String(question.difficulty || '').toLowerCase() === level.toLowerCase()).length
-    })), [currentWeek.questions]);
+        count: periodData.questions.filter(({ question }) => String(question.difficulty || '').toLowerCase() === level.toLowerCase()).length
+    })), [periodData.questions]);
 
-    const currentQuestionCount = currentWeek.questions.length;
-    const lastQuestionCount = previousWeek.questions.length;
-    const currentVideoCount = currentWeek.videos.length;
-    const lastVideoCount = previousWeek.videos.length;
-    const currentVideoSeconds = currentWeek.videos.reduce((sum, item) => sum + item.duration, 0);
-    const previousVideoSeconds = previousWeek.videos.reduce((sum, item) => sum + item.duration, 0);
-    const maxQuestions = Math.max(1, ...dayRows.map(day => day.questions.length));
-    const maxVideos = Math.max(1, ...dayRows.map(day => day.videos.length));
+    const weekQuestionCount = currentWeek.questions.length;
+    const weekVideoCount = currentWeek.videos.length;
+    const weekVideoSeconds = currentWeek.videos.reduce((sum, item) => sum + item.duration, 0);
+    const currentQuestionCount = periodData.questions.length;
+    const lastQuestionCount = previousPeriodData.questions.length;
+    const currentVideoCount = periodData.videos.length;
+    const lastVideoCount = previousPeriodData.videos.length;
+    const currentVideoSeconds = periodData.videos.reduce((sum, item) => sum + item.duration, 0);
+    const previousVideoSeconds = previousPeriodData.videos.reduce((sum, item) => sum + item.duration, 0);
+    const maxQuestions = Math.max(1, ...chartRows.map(day => day.questions.length));
+    const maxVideos = Math.max(1, ...chartRows.map(day => day.videos.length));
     const questionTotal = uniqueQuestions.length;
     const questionSolved = uniqueQuestions.filter(question => question.solved).length;
     const remainingQuestions = Math.max(0, questionTotal - questionSolved);
@@ -182,42 +209,49 @@ export default function WeeklyReview({ topics }) {
     const nextWeekVideoTarget = Math.min(remainingVideos, Math.ceil(remainingVideos / daysRemaining * Math.min(7, daysRemaining)));
     const nextWeekTimeTarget = Math.ceil(remainingVideoSeconds / daysRemaining * Math.min(7, daysRemaining));
     const barMax = Math.max(maxQuestions, maxVideos, 1);
-    const titleMonth = currentStart.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const titleMonth = periodStart.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const periodName = reviewPeriod === 'week' ? 'week' : 'month';
 
     return <div className="weekly-review page-container">
         <header className="weekly-review-hero">
-            <div className="weekly-review-kicker"><Activity size={16} /> YOUR STUDY WEEK</div>
+            <div className="weekly-review-kicker"><Activity size={16} /> YOUR STUDY REVIEW</div>
             <h1>Weekly review</h1>
             <p>A clear look at what you solved, watched, and what to take into next week.</p>
-            <div className="weekly-review-period"><CalendarDays size={16} /> {weekLabel(currentStart)} <span>·</span> study days reset at 5:30 AM</div>
+            <div className="weekly-review-controls">
+                <div className="weekly-review-period"><CalendarDays size={16} /> {reviewPeriod === 'week' ? weekLabel(currentStart) : titleMonth} <span>·</span> study days reset at 5:30 AM</div>
+                <div className="weekly-period-toggle" role="group" aria-label="Review period">
+                    <button type="button" className={reviewPeriod === 'week' ? 'active' : ''} aria-pressed={reviewPeriod === 'week'} onClick={() => setReviewPeriod('week')}>Week</button>
+                    <button type="button" className={reviewPeriod === 'month' ? 'active' : ''} aria-pressed={reviewPeriod === 'month'} onClick={() => setReviewPeriod('month')}>Month</button>
+                </div>
+            </div>
         </header>
 
-        <section className="weekly-review-summary" aria-label="This week summary">
-            <article className="weekly-summary-card summary-question"><span className="weekly-summary-icon"><Check size={18}/></span><div><span className="weekly-summary-label">Questions solved</span><strong>{currentQuestionCount}</strong><small>{prettyDelta(currentQuestionCount - lastQuestionCount)} <span>({lastQuestionCount} last week)</span></small></div></article>
-            <article className="weekly-summary-card summary-video"><span className="weekly-summary-icon"><BookOpen size={18}/></span><div><span className="weekly-summary-label">A2Z videos completed</span><strong>{currentVideoCount}</strong><small>{prettyDelta(currentVideoCount - lastVideoCount)} <span>({lastVideoCount} last week)</span></small></div></article>
-            <article className="weekly-summary-card summary-time"><span className="weekly-summary-icon"><Clock3 size={18}/></span><div><span className="weekly-summary-label">Video watch time</span><strong>{timeLabel(currentVideoSeconds)}</strong><small>{timeLabel(previousVideoSeconds)} last week</small></div></article>
+        <section className="weekly-review-summary" aria-label={`This ${periodName} summary`}>
+            <article className="weekly-summary-card summary-question"><span className="weekly-summary-icon"><Check size={18}/></span><div><span className="weekly-summary-label">Questions solved</span><strong>{currentQuestionCount}</strong><small>{prettyDelta(currentQuestionCount - lastQuestionCount, periodName)} <span>({lastQuestionCount} last {periodName})</span></small></div></article>
+            <article className="weekly-summary-card summary-video"><span className="weekly-summary-icon"><BookOpen size={18}/></span><div><span className="weekly-summary-label">A2Z videos completed</span><strong>{currentVideoCount}</strong><small>{prettyDelta(currentVideoCount - lastVideoCount, periodName)} <span>({lastVideoCount} last {periodName})</span></small></div></article>
+            <article className="weekly-summary-card summary-time"><span className="weekly-summary-icon"><Clock3 size={18}/></span><div><span className="weekly-summary-label">Video watch time</span><strong>{timeLabel(currentVideoSeconds)}</strong><small>{timeLabel(previousVideoSeconds)} last {periodName}</small></div></article>
             <article className="weekly-summary-card summary-target"><span className="weekly-summary-icon"><Target size={18}/></span><div><span className="weekly-summary-label">Remaining to target date</span><strong>{remainingQuestions} Q · {remainingVideos} V</strong><small>Target: {targetDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</small></div></article>
         </section>
 
         <section className="weekly-review-grid">
             <article className="weekly-panel weekly-activity-panel">
-                <div className="weekly-panel-heading"><div><span className="weekly-eyebrow">DAILY ACTIVITY</span><h2>{titleMonth}</h2></div><div className="weekly-chart-legend"><span><i className="legend-question"/>Questions</span><span><i className="legend-video"/>Videos</span></div></div>
-                <div className="weekly-day-chart" role="img" aria-label="Questions and A2Z videos completed each day this week">
-                    {dayRows.map((day, index) => <div className={'weekly-day-column' + (day.key === getStudyDateKey(now) ? ' is-today' : '')} key={day.key}>
+                <div className="weekly-panel-heading"><div><span className="weekly-eyebrow">{reviewPeriod === 'week' ? 'DAILY ACTIVITY' : 'MONTHLY ACTIVITY'}</span><h2>{reviewPeriod === 'week' ? weekLabel(currentStart) : titleMonth}</h2></div><div className="weekly-chart-legend"><span><i className="legend-question"/>Questions</span><span><i className="legend-video"/>Videos</span></div></div>
+                <div className={'weekly-day-chart' + (reviewPeriod === 'month' ? ' is-monthly-chart' : '')} role="img" aria-label={`Questions and A2Z videos completed ${reviewPeriod === 'week' ? 'each day this week' : 'each week this month'}`}>
+                    {chartRows.map(day => <div className={'weekly-day-column' + (day.today ? ' is-today' : '')} key={day.key}>
                         <div className="weekly-bars"><span className="weekly-bar bar-question" style={{ height: `${day.questions.length ? Math.max(5, day.questions.length / barMax * 100) : 2}%` }} title={`${day.questions.length} questions`} /><span className="weekly-bar bar-video" style={{ height: `${day.videos.length ? Math.max(5, day.videos.length / barMax * 100) : 2}%` }} title={`${day.videos.length} videos`} /></div>
-                        <strong>{day.date.toLocaleDateString('en-US', { weekday: 'short' })}</strong><small>{day.date.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}</small>
+                        <strong>{day.label}</strong><small>{day.sublabel}</small>
                         <span className="day-counts">{day.questions.length}Q · {day.videos.length}V</span>
                     </div>)}
                 </div>
-                {!currentQuestionCount && !currentVideoCount && <p className="weekly-empty-hint">No activity recorded yet this week. Completed questions and videos will appear here automatically.</p>}
+                {!currentQuestionCount && !currentVideoCount && <p className="weekly-empty-hint">No activity recorded yet this {periodName}. Completed questions and videos will appear here automatically.</p>}
             </article>
 
             <article className="weekly-panel weekly-pace-panel">
                 <div className="weekly-panel-heading"><div><span className="weekly-eyebrow">DEADLINE PACE</span><h2>This week’s workload</h2></div><span className="pace-days">{daysRemaining} days to target</span></div>
                 <div className="pace-list">
-                    <div className="pace-row"><span className="pace-name"><Check size={16}/>Questions</span><strong>{currentQuestionCount} <small>/ {weekQuestionTarget}</small></strong><div className="pace-track"><i style={{ width: `${weekQuestionTarget ? Math.min(100, currentQuestionCount / weekQuestionTarget * 100) : 100}%` }}/></div><span className="pace-status">{currentQuestionCount >= weekQuestionTarget ? 'Weekly pace met' : `${weekQuestionTarget - currentQuestionCount} to pace`}</span></div>
-                    <div className="pace-row"><span className="pace-name"><BookOpen size={16}/>A2Z videos</span><strong>{currentVideoCount} <small>/ {weekVideoTarget}</small></strong><div className="pace-track"><i style={{ width: `${weekVideoTarget ? Math.min(100, currentVideoCount / weekVideoTarget * 100) : 100}%` }}/></div><span className="pace-status">{currentVideoCount >= weekVideoTarget ? 'Weekly pace met' : `${weekVideoTarget - currentVideoCount} to pace`}</span></div>
-                    <div className="pace-row"><span className="pace-name"><Clock3 size={16}/>Watch time</span><strong>{timeLabel(currentVideoSeconds)} <small>/ {timeLabel(weekTimeTarget)}</small></strong><div className="pace-track"><i style={{ width: `${weekTimeTarget ? Math.min(100, currentVideoSeconds / weekTimeTarget * 100) : 100}%` }}/></div><span className="pace-status">Based on remaining course time</span></div>
+                    <div className="pace-row"><span className="pace-name"><Check size={16}/>Questions</span><strong>{weekQuestionCount} <small>/ {weekQuestionTarget}</small></strong><div className="pace-track"><i style={{ width: `${weekQuestionTarget ? Math.min(100, weekQuestionCount / weekQuestionTarget * 100) : 100}%` }}/></div><span className="pace-status">{weekQuestionCount >= weekQuestionTarget ? 'Weekly pace met' : `${weekQuestionTarget - weekQuestionCount} to pace`}</span></div>
+                    <div className="pace-row"><span className="pace-name"><BookOpen size={16}/>A2Z videos</span><strong>{weekVideoCount} <small>/ {weekVideoTarget}</small></strong><div className="pace-track"><i style={{ width: `${weekVideoTarget ? Math.min(100, weekVideoCount / weekVideoTarget * 100) : 100}%` }}/></div><span className="pace-status">{weekVideoCount >= weekVideoTarget ? 'Weekly pace met' : `${weekVideoTarget - weekVideoCount} to pace`}</span></div>
+                    <div className="pace-row"><span className="pace-name"><Clock3 size={16}/>Watch time</span><strong>{timeLabel(weekVideoSeconds)} <small>/ {timeLabel(weekTimeTarget)}</small></strong><div className="pace-track"><i style={{ width: `${weekTimeTarget ? Math.min(100, weekVideoSeconds / weekTimeTarget * 100) : 100}%` }}/></div><span className="pace-status">Based on remaining course time</span></div>
                 </div>
                 <p className="pace-footnote">Targets are recalculated from your remaining work and deadline. Question solving time is not tracked by the app.</p>
             </article>
@@ -225,7 +259,7 @@ export default function WeeklyReview({ topics }) {
 
         <section className="weekly-review-bottom">
             <article className="weekly-panel weekly-breakdown-panel">
-                <div className="weekly-panel-heading"><div><span className="weekly-eyebrow">QUESTION BREAKDOWN</span><h2>What you worked on</h2></div><span className="weekly-total-pill">{currentQuestionCount} solved</span></div>
+                <div className="weekly-panel-heading"><div><span className="weekly-eyebrow">QUESTION BREAKDOWN</span><h2>What you worked on this {periodName}</h2></div><span className="weekly-total-pill">{currentQuestionCount} solved</span></div>
                 <div className="review-breakdown-columns">
                     <div className="review-subsection"><h3>By difficulty</h3>{difficultyRows.map(row => <div className="review-data-row" key={row.level}><span className={`difficulty-dot difficulty-${row.level.toLowerCase()}`}/><span>{row.level}</span><strong>{row.count}</strong></div>)}</div>
                     <div className="review-subsection"><h3>By topic</h3>{topicRows.length ? topicRows.slice(0, 7).map(([name, count]) => <div className="review-data-row" key={name}><span className="topic-mark"/><span className="topic-name">{name}</span><strong>{count}</strong></div>) : <p className="review-muted">No question solves this week.</p>}</div>

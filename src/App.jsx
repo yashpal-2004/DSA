@@ -98,7 +98,8 @@ function GlobalTargetWidget({ topics }) {
     let slot = null;
     const attach = () => {
       if (slot) return;
-      const header = document.querySelector('.study-workspace .container > header');
+      const header = document.querySelector('.study-workspace .container > header')
+        || document.querySelector('.study-workspace .weekly-review > .weekly-review-hero');
       if (!header) return;
       slot = document.createElement('div');
       slot.className = 'workspace-target-slot';
