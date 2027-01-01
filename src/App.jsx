@@ -440,7 +440,7 @@ function App() {
               <Route path="/settings" element={<ErrorBoundary><SettingsPage /></ErrorBoundary>} />
               <Route path="/leetcode" element={<ErrorBoundary><LeetCodeSheet topics={coreTopics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
               <Route path="/hot150" element={<ErrorBoundary><Hot150Sheet topics={topics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} onAddQuestion={handleAddQuestion} /></ErrorBoundary>} />
-              <Route path="/a2z-dsa" element={<ErrorBoundary><A2ZDsaSheet /></ErrorBoundary>} />
+              <Route path="/a2z-dsa" element={<ErrorBoundary><A2ZDsaSheet topics={coreTopics} onToggleSolved={handleToggleSolved} /></ErrorBoundary>} />
             </Routes>
             </Suspense>
             </NoteSuggestionsProvider>

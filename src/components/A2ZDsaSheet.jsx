@@ -14,10 +14,13 @@ import {
     Target, Trophy, Search, Play, CheckCircle, 
     ExternalLink, RotateCcw, Award, Calendar, List, History, ChevronDown,
     Sparkles, Film, ArrowLeft, Check, Flame,
-    ArrowRight, Bookmark, MessageCircle, Clock, Zap, Cpu, Crown, Footprints, Medal, CalendarCheck, CircleGauge, Mountain, CircuitBoard, Gem
+    ArrowRight, Bookmark, MessageCircle, Clock, Zap, Cpu, Crown, Footprints, Medal, CalendarCheck, CircleGauge, Mountain, CircuitBoard, Gem, ListChecks, Network, Eye, EyeOff
 } from 'lucide-react';
 import { videosData } from '../data/a2zData';
 import { getLeetCodeNumber } from '../data/a2zLeetcodeMap';
+import { TOPIC_TIERS } from '../data/topicTiers';
+import { SEVENTY_FIVE_DAY_SECTIONS } from '../data/seventyFiveDaySheet';
+import { getUniqueQuestions } from '../utils/questionIdentity';
 
 // ---- Firebase Configuration for A2Z DSA ----
 const a2zFirebaseConfig = {
@@ -81,6 +84,37 @@ const processedVideos = videosData.map((v, index) => ({
     leetcode: getLeetCodeNumber(v.title)
 }));
 
+const normalizeQuestionWords = value => value
+    .toLowerCase()
+    .replace(/\b(ll|linked list)\b/g, ' linkedlist ')
+    .replace(/\bbt\b/g, ' binarytree ')
+    .replace(/\bbst\b/g, ' binarysearchtree ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .split(/\s+/)
+    .filter(word => word && !['the', 'a', 'an', 'in', 'on', 'of', 'with', 'from', 'to', 'for', 'and', 'or', 'given', 'problem', 'problems'].includes(word))
+    .map(word => ({ '2': 'two', '0': 'zero', '1': 'one' }[word] || (word.length > 4 && word.endsWith('s') ? word.slice(0, -1) : word)));
+
+function findA2ZVideoForQuestion(questionTitle) {
+    const queryWords = [...new Set(normalizeQuestionWords(questionTitle))];
+    if (!queryWords.length) return null;
+    const ranked = processedVideos.map(video => {
+        const normalizedTitle = video.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+        const titleWords = new Set(normalizeQuestionWords(video.title));
+        const query = questionTitle.toLowerCase();
+        if (query.includes('xor') && !titleWords.has('xor')) return null;
+        if (query.includes('median') && !titleWords.has('median')) return null;
+        if (query.includes('largest') && !titleWords.has('largest')) return null;
+        if (query.includes('smallest') && !titleWords.has('smallest')) return null;
+        if (query.includes('iii') && !normalizedTitle.includes('iii')) return null;
+        if (query.includes('sliding window maximum') && !(titleWords.has('sliding') && titleWords.has('maximum'))) return null;
+        if (query.includes('palindrome partitioning') && !query.includes('ii') && normalizedTitle.includes('partitioning ii')) return null;
+        const matchedWords = queryWords.filter(word => titleWords.has(word));
+        return { video, score: matchedWords.length / queryWords.length, matched: matchedWords.length };
+    }).filter(match => match && match.matched >= Math.min(2, queryWords.length) && match.score >= 0.72)
+      .sort((a, b) => b.score - a.score || b.matched - a.matched);
+    return ranked[0]?.video || null;
+}
+
 // Achievement badges definitions
 const BADGES = [
     { id: 'first_step', title: 'First Step', desc: 'Any progress made', threshold: 0.01, tier: 'bronze', icon: Footprints },
@@ -118,13 +152,13 @@ const ProgressCircle = ({ pct }) => {
 
     return (
         <div style={{ position: 'relative', width: '120px', height: '120px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg style={{ transform: 'rotate(-90deg)', width: '120px', height: '120px' }}>
+            <svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid meet" style={{ transform: 'rotate(-90deg)', width: '120px', height: '120px', overflow: 'visible' }}>
                 <circle
                     cx="60"
                     cy="60"
                     r={radius}
                     fill="transparent"
-                    stroke="#dfcfc0"
+                    stroke="rgba(255, 247, 237, .28)"
                     strokeWidth={strokeWidth}
                 />
                 <circle
@@ -132,7 +166,7 @@ const ProgressCircle = ({ pct }) => {
                     cy="60"
                     r={radius}
                     fill="transparent"
-                    stroke="#70283b"
+                    stroke="#f1d4ad"
                     strokeWidth={strokeWidth}
                     strokeDasharray={circumference}
                     strokeDashoffset={strokeDashoffset}
@@ -140,7 +174,7 @@ const ProgressCircle = ({ pct }) => {
                     style={{ transition: 'stroke-dashoffset 0.35s' }}
                 />
             </svg>
-            <div style={{ position: 'absolute', fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-main)' }}>
+            <div style={{ position: 'absolute', fontSize: '1.4rem', fontWeight: 800, color: '#fff7ed' }}>
                 {pct}%
             </div>
         </div>
@@ -154,13 +188,18 @@ let cachedSubmissionsList = null;
 let cachedAnnotations = null;
 
 // ---- A2Z DSA Tracker Page ----
-const A2ZDsaSheet = () => {
+const A2ZDsaSheet = ({ topics = [], onToggleSolved }) => {
     const [completedMap, setCompletedMap] = useState(cachedCompletedMap || {});
     const [lcSolvedMap, setLcSolvedMap] = useState(cachedLcSolvedMap || {});
     const [submissionsList, setSubmissionsList] = useState(cachedSubmissionsList || []);
     const [loading, setLoading] = useState(!cachedCompletedMap);
     
     const [activeTab, setActiveTab] = useState('dashboard');
+    const [expanded75Sections, setExpanded75Sections] = useState(() => [SEVENTY_FIVE_DAY_SECTIONS[0]?.title].filter(Boolean));
+    const [hideNonLeetCode75, setHideNonLeetCode75] = useState(() => {
+        try { return localStorage.getItem('a2z-75day-hide-non-leetcode-v1') === 'true'; }
+        catch { return false; }
+    });
     const [annotations, setAnnotations] = useState(cachedAnnotations || {});
     const [editingNote, setEditingNote] = useState(null);
     const [noteText, setNoteText] = useState('');
@@ -442,6 +481,38 @@ const A2ZDsaSheet = () => {
         return { ordered, total: entries.length, complete: entries.filter(topic => topic.complete).length };
     }, [topicProgress, thresholds, topicOrder]);
 
+    const a2zTierSections = useMemo(() => TOPIC_TIERS.map(tier => {
+        const topics = topicMastery.ordered.filter(topic => tier.a2zCategories.includes(topic.name));
+        const videosTotal = topics.reduce((sum, topic) => sum + topic.total, 0);
+        const videosCompleted = topics.reduce((sum, topic) => sum + topic.completed, 0);
+        const durationCompleted = topics.reduce((sum, topic) => sum + topic.watchedTime, 0);
+        const durationLeft = topics.reduce((sum, topic) => sum + topic.remainingTime, 0);
+        const lcQuestions = new Map();
+        topics.forEach(topic => topic.lcQuestions.forEach((solved, id) => {
+            lcQuestions.set(id, !!solved || !!lcQuestions.get(id));
+        }));
+        const lcSolved = [...lcQuestions.values()].filter(Boolean).length;
+        const topicsDone = topics.filter(topic => topic.completed === topic.total).length;
+        const progressPercent = videosTotal ? Math.round(videosCompleted / videosTotal * 100) : 0;
+        return {
+            ...tier,
+            topics,
+            videosTotal,
+            videosCompleted,
+            videosLeft: videosTotal - videosCompleted,
+            durationTotal: durationCompleted + durationLeft,
+            durationCompleted,
+            durationLeft,
+            topicsDone,
+            topicsAtThreshold: topics.filter(topic => topic.complete).length,
+            lcTotal: lcQuestions.size,
+            lcSolved,
+            lcLeft: lcQuestions.size - lcSolved,
+            progressPercent,
+            readinessGap: Math.max(0, tier.readinessTarget - progressPercent)
+        };
+    }), [topicMastery.ordered]);
+
     const categoryCounts = useMemo(() => {
         const counts = { All: totalVideos };
         processedVideos.forEach(v => {
@@ -477,6 +548,36 @@ const A2ZDsaSheet = () => {
             return true;
         });
     }, [activeCategory, searchQuery, statusFilter, completedMap, lcSolvedMap, annotations]);
+
+    const seventyFiveDayMatches = useMemo(() => SEVENTY_FIVE_DAY_SECTIONS.map(section => ({
+        title: section.title,
+        items: section.items.map(item => ({ ...item, video: findA2ZVideoForQuestion(item.title) })).filter(item => item.video)
+    })).filter(section => section.items.length), []);
+    const seventyFiveMatchedCount = seventyFiveDayMatches.reduce((sum, section) => sum + section.items.length, 0);
+    const visible75DayMatches = hideNonLeetCode75
+        ? seventyFiveDayMatches.map(section => ({ ...section, items: section.items.filter(item => item.video.leetcode) })).filter(section => section.items.length)
+        : seventyFiveDayMatches;
+    const visible75DayCount = visible75DayMatches.reduce((sum, section) => sum + section.items.length, 0);
+    useEffect(() => {
+        try { localStorage.setItem('a2z-75day-hide-non-leetcode-v1', String(hideNonLeetCode75)); }
+        catch { /* Preference storage may be unavailable in private browsing. */ }
+    }, [hideNonLeetCode75]);
+    const mainSheetQuestions = useMemo(() => getUniqueQuestions(topics), [topics]);
+    const findMainSheetQuestion = (item, video) => {
+        const ids = (video.leetcode?.num || '').match(/\d+/g) || [];
+        const slug = video.leetcode?.slug;
+        const candidates = mainSheetQuestions.filter(question => {
+            const questionSlug = (question.leetcodeLink || question.url || '').match(/\/problems\/([^/]+)/i)?.[1]?.toLowerCase();
+            return ids.includes(String(question.id)) || (slug && questionSlug === slug.toLowerCase());
+        });
+        if (!candidates.length) return null;
+        if (candidates.length === 1) return candidates[0];
+        const titleWords = new Set(normalizeQuestionWords(item.title));
+        return candidates.map(question => {
+            const words = normalizeQuestionWords(question.title);
+            return { question, score: words.filter(word => titleWords.has(word)).length / Math.max(words.length, titleWords.size) };
+        }).sort((a, b) => b.score - a.score)[0]?.question || candidates[0];
+    };
 
     // Calendar Heatmap generation
 
@@ -673,6 +774,35 @@ const A2ZDsaSheet = () => {
                 <div className="a2z-header-badge"><Target size={14} /> Striver's A2Z </div>
                 <h1 className="section-title">A2Z DSA Course</h1>
                 <p style={{ color: 'var(--text-muted)' }}>Track your course progress and practice by topic.</p>
+                <section className="a2z-banner-stats" aria-label="A2Z course statistics">
+                    <div className="a2z-banner-progress">
+                        <ProgressCircle pct={pct} />
+                        <div className="a2z-banner-progress-copy">
+                            <span>{getMotivationalLabel()}</span>
+                            <small>Course duration completed</small>
+                        </div>
+                    </div>
+                    <div className="a2z-banner-stat-groups">
+                        <div className="a2z-banner-stat-group">
+                            <h2>Videos</h2>
+                            <div><strong>{totalVideos}</strong><span>Total</span></div>
+                            <div><strong>{completedVideosCount}</strong><span>Completed</span></div>
+                            <div><strong>{remainingVideosCount}</strong><span>Left</span></div>
+                        </div>
+                        <div className="a2z-banner-stat-group">
+                            <h2>Course time</h2>
+                            <div><strong>{formatDurationSummary(totalDuration)}</strong><span>Total</span></div>
+                            <div><strong>{formatDurationSummary(completedDuration)}</strong><span>Watched</span></div>
+                            <div><strong>{formatDurationSummary(remainingDuration)}</strong><span>Left</span></div>
+                        </div>
+                        <div className="a2z-banner-stat-group">
+                            <h2>Mapped LeetCode</h2>
+                            <div><strong>{totalLcCount}</strong><span>Total</span></div>
+                            <div><strong>{solvedLcCount}</strong><span>Solved</span></div>
+                            <div><strong>{remainingLcCount}</strong><span>Left</span></div>
+                        </div>
+                    </div>
+                </section>
             </header>
 
             {/* Tabs View Selector */}
@@ -683,6 +813,8 @@ const A2ZDsaSheet = () => {
                 </button>
                 <button type="button" className={'a2z-dashboard-tab' + (activeTab === 'dashboard' ? ' active' : '')}
                     onClick={() => setActiveTab('dashboard')}><Trophy size={18} /> Dashboard</button>
+                <button type="button" className={'a2z-dashboard-tab' + (activeTab === '75days' ? ' active' : '')}
+                    onClick={() => setActiveTab('75days')}><ListChecks size={18} /> 75 Days <span className="a2z-tab-count">{seventyFiveMatchedCount}</span></button>
                 <button 
                     onClick={() => { if (activeTab !== 'checklist') { setStatusFilter('all'); setActiveCategory('All'); setSearchQuery(''); } setActiveTab('checklist'); }} 
                     style={{
@@ -711,59 +843,63 @@ const A2ZDsaSheet = () => {
                 </button>
             </div>
 
-            {activeTab === 'dashboard' && <>
-            {/* Dashboard Stats */}
-            <section className="a2z-stats-section">
-                <div className="glass-card" style={{ padding: '2rem', display: 'flex', alignItems: 'center', gap: '2rem', background: 'var(--bg-card)', flex: '1 1 350px', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)' }}>
-                    <ProgressCircle pct={pct} />
+            {activeTab === '75days' && <section className="a2z-75day-sheet">
+                <div className="a2z-75day-heading">
                     <div>
-                        <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 0.5rem 0' }}>{getMotivationalLabel()}</h3>
-                        <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>Progress calculated by total course duration watched.</p>
+                        <span className="a2z-75day-kicker">Curated challenge</span>
+                        <h2>75 Days of DSA</h2>
+                        <p>Questions from the list that match a lesson in the A2Z course.</p>
+                    </div>
+                    <div className="a2z-75day-count"><strong>{visible75DayCount}</strong><span>{hideNonLeetCode75 ? 'LeetCode matches' : 'matched in A2Z'}</span><small>{hideNonLeetCode75 ? `of ${seventyFiveMatchedCount} A2Z matches` : 'of 75 questions'}</small></div>
+                </div>
+                <div className="a2z-75day-controls">
+                    <div className="a2z-75day-control-summary">
+                        <button type="button" className={'a2z-75day-filter' + (hideNonLeetCode75 ? ' is-active' : '')} aria-pressed={hideNonLeetCode75} onClick={() => setHideNonLeetCode75(value => !value)}>
+                            {hideNonLeetCode75 ? <EyeOff size={15} /> : <Eye size={15} />}
+                            {hideNonLeetCode75 ? 'Showing LeetCode only' : 'Hide non-LeetCode'}
+                        </button>
+                        <span>{expanded75Sections.filter(title => visible75DayMatches.some(section => section.title === title)).length} of {visible75DayMatches.length} topics expanded</span>
+                    </div>
+                    <div>
+                        <button type="button" onClick={() => setExpanded75Sections(visible75DayMatches.map(section => section.title))}><ChevronDown size={15} /> Expand all</button>
+                        <button type="button" onClick={() => setExpanded75Sections([])}><ChevronDown size={15} className="is-flipped" /> Collapse all</button>
                     </div>
                 </div>
+                {visible75DayMatches.length ? <div className="a2z-75day-sections">
+                    {visible75DayMatches.map(section => {
+                        const SectionIcon = ({ 'Arrays and Hashing': CircuitBoard, 'Binary Search and Search on Answer': Search, 'Sliding Window and Two Pointers': Zap, 'Linked Lists': List, 'Stacks, Queues, Heaps and Caches': Cpu, 'Greedy and Intervals': Flame, 'Binary Trees and BST': Cpu, 'Recursion, Backtracking and Tries': RotateCcw, 'Graphs, Shortest Paths and DSU': Network, 'Dynamic Programming': Sparkles, 'String Matching': Film, 'Number Theory': Target })[section.title] || ListChecks;
+                        const isExpanded = expanded75Sections.includes(section.title);
+                        return <section key={section.title} className="a2z-75day-topic">
+                        <header><button type="button" className="a2z-75day-topic-toggle" aria-expanded={isExpanded} onClick={() => setExpanded75Sections(current => current.includes(section.title) ? current.filter(title => title !== section.title) : [...current, section.title])}><div className="a2z-75day-topic-title"><span><SectionIcon size={17} /></span><div><h3>{section.title}</h3><small>Matched A2Z problems</small></div></div><span className="a2z-75day-topic-count">{section.items.length}<small>matched</small></span><ChevronDown size={18} className={'a2z-75day-chevron' + (isExpanded ? ' is-open' : '')} /></button></header>
+                        {isExpanded && <div className="a2z-75day-list">
+                            {section.items.map((item, itemIndex) => {
+                                const video = item.video;
+                                const isCompleted = !!completedMap[video.id];
+                                const mainQuestion = findMainSheetQuestion(item, video);
+                                const isMainQuestionSolved = !!mainQuestion?.solved;
+                                return <article key={section.title + item.title} className="a2z-75day-item">
+                                    <span className="a2z-75day-index">{String(itemIndex + 1).padStart(2, '0')}</span>
+                                    <div className="a2z-75day-question">
+                                        <div className="a2z-75day-question-title"><strong>{item.title}</strong><span className={'a2z-75day-level level-' + item.level.toLowerCase()}>{item.level === 'Core' ? <CheckCircle size={12} /> : <Flame size={12} />}{item.level}</span></div>
+                                        <span className="a2z-75day-lesson"><Film size={13} /> A2Z lesson: {video.title}</span>
+                                    </div>
+                                    <div className="a2z-75day-actions">
+                                        <span className={'a2z-75day-state' + (isCompleted ? ' is-done' : '')}>{isCompleted ? <CheckCircle size={13} /> : <Play size={12} />}{isCompleted ? 'Video done' : 'Video open'}</span>
+                                        {mainQuestion && <button type="button" className={'a2z-75day-check' + (isMainQuestionSolved ? ' is-done' : '')} onClick={() => onToggleSolved?.(mainQuestion.topicId, mainQuestion.id)} aria-pressed={isMainQuestionSolved} title={isMainQuestionSolved ? 'Mark main sheet question unsolved' : 'Mark main sheet question solved'} aria-label={isMainQuestionSolved ? 'Mark ' + item.title + ' unsolved in the main sheet' : 'Mark ' + item.title + ' solved in the main sheet'}>
+                                            <CheckCircle size={19} strokeWidth={2.3} />
+                                        </button>}
+                                        {mainQuestion && <span className={'a2z-75day-state' + (isMainQuestionSolved ? ' is-done' : '')}>{isMainQuestionSolved ? <CheckCircle size={13} /> : <Target size={12} />}{isMainQuestionSolved ? 'Main solved' : 'Main sheet'}</span>}
+                                        <button type="button" className="a2z-75day-play" onClick={() => setActiveVideo(video)}><Play size={14} fill="currentColor" /> Watch lesson</button>
+                                        {video.leetcode && <a className="a2z-75day-open" href={'https://leetcode.com/problems/' + video.leetcode.slug + '/'} target="_blank" rel="noopener noreferrer" aria-label={'Open ' + item.title + ' on LeetCode'} title="Open on LeetCode"><ExternalLink size={15} /></a>}
+                                    </div>
+                                </article>;
+                            })}
+                        </div>}
+                    </section>})}
+                </div> : <div className="a2z-75day-empty">No LeetCode-linked A2Z questions match the current list.</div>}
+            </section>}
 
-                <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--bg-card)', flex: '2 1 600px', borderRadius: '1.25rem', boxShadow: '0 10px 30px rgba(0,0,0,0.02)' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '1rem' }}>
-                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--text-main)' }}>{totalVideos}</div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Total Videos</div>
-                        </div>
-                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#10b981' }}>{completedVideosCount}</div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Completed</div>
-                        </div>
-                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#ea580c' }}>{remainingVideosCount}</div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Videos Left</div>
-                        </div>
-                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#50182a' }}>{formatDurationSummary(totalDuration)}</div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Total Hours</div>
-                        </div>
-                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#059669' }}>{formatDurationSummary(completedDuration)}</div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Time Watched</div>
-                        </div>
-                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#ef4444' }}>{formatDurationSummary(remainingDuration)}</div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Time Left</div>
-                        </div>
-                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#eab308' }}>{totalLcCount}</div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>Mapped LCs</div>
-                        </div>
-                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#d97706' }}>{solvedLcCount}</div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>LCs Solved</div>
-                        </div>
-                        <div style={{ background: '#f5eee5', padding: '1rem', borderRadius: '12px', border: '1px solid #eee3d8', textAlign: 'center' }}>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#ea580c' }}>{remainingLcCount}</div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 800, textTransform: 'uppercase', marginTop: '0.25rem' }}>LC Remaining</div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
+            {activeTab === 'dashboard' && <>
                 <section className="a2z-topic-progress">
                     <div className="a2z-mastery-heading"><h2>Topic mastery</h2>
                         <SortDropdown value={topicOrder} onChange={setTopicOrder} />
@@ -773,47 +909,86 @@ const A2ZDsaSheet = () => {
                         <span><b>{topicMastery.total - topicMastery.complete}</b> topics left</span>
                         <span><b>{topicMastery.total}</b> total topics</span>
                     </div>
-                    <div className="a2z-topic-grid">
-                        {topicMastery.ordered.map(topic => {
+                    <div className="a2z-tier-list">
+                    {a2zTierSections.map(tier => <section key={tier.id} className={'a2z-tier-panel a2z-tier-' + tier.id} aria-labelledby={'a2z-tier-heading-' + tier.id}>
+                        <header className="a2z-tier-heading">
+                            <div className="a2z-tier-title">
+                                <h3 id={'a2z-tier-heading-' + tier.id}>{tier.title}</h3>
+                                <span className="a2z-tier-salary">{tier.salary}</span>
+                                <span className="a2z-tier-progress-chip">{tier.progressPercent}% complete</span>
+                                <span className={'a2z-tier-readiness-chip' + (tier.readinessGap > 0 ? ' is-pending' : ' is-reached')}>
+                                    Readiness target {tier.readinessTarget}%{tier.readinessGap > 0 ? ` · ${tier.readinessGap}% to go` : ' · reached'}
+                                </span>
+                            </div>
+                            <p>{tier.description}</p>
+                        </header>
+                        <div className="a2z-tier-overview-row" aria-label={`${tier.title} course progress and company examples`}>
+                            <div className="a2z-tier-stat"><span>Total topics</span><strong>{tier.topics.length}</strong></div>
+                            <div className="a2z-tier-stat"><span>Done topics</span><strong>{tier.topicsDone}</strong></div>
+                            <div className="a2z-tier-stat"><span>Topics left</span><strong>{tier.topics.length - tier.topicsDone}</strong></div>
+                            <div className="a2z-tier-stat"><span>Threshold reached</span><strong>{tier.topicsAtThreshold}</strong></div>
+                            <div className="a2z-tier-stat"><span>Total videos</span><strong>{tier.videosTotal}</strong><small>{formatDurationSummary(tier.durationTotal)}</small></div>
+                            <div className="a2z-tier-stat"><span>Videos done</span><strong>{tier.videosCompleted}</strong><small>{formatDurationSummary(tier.durationCompleted)} watched</small></div>
+                            <div className="a2z-tier-stat"><span>Videos left</span><strong>{tier.videosLeft}</strong><small>{formatDurationSummary(tier.durationLeft)} to watch</small></div>
+                            <div className="a2z-tier-stat"><span>LC total</span><strong>{tier.lcTotal}</strong></div>
+                            <div className="a2z-tier-stat"><span>LC solved</span><strong>{tier.lcSolved}</strong></div>
+                            <div className="a2z-tier-stat"><span>LC left</span><strong>{tier.lcLeft}</strong></div>
+                            <div className="a2z-tier-company-group">
+                                <span className="a2z-tier-companies-label">Company examples</span>
+                                <div className="a2z-tier-company-list">
+                                    {tier.companies.map(company => <a key={company.name} href={company.url} target="_blank" rel="noreferrer" title={`${company.name}: ${company.pay}`}>
+                                        <strong>{company.name}</strong><small>{company.pay}</small>
+                                    </a>)}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="a2z-topic-grid">
+                        {tier.topics.map(topic => {
                             const percent = topic.percent;
                             const lcTotal = topic.lcQuestions.size;
                             const lcDone = [...topic.lcQuestions.values()].filter(Boolean).length;
                             return <article key={topic.name}
                                 className={'a2z-topic-card' + (topic.complete ? ' complete' : '')}>
-                                <div className="a2z-topic-heading"><strong>{topic.name}</strong><b>{percent}%</b></div>
+                                <div className="a2z-topic-heading">
+                                    <div className="a2z-topic-title-group"><strong>{topic.name}</strong><span>{topic.completed} / {topic.total} videos</span></div>
+                                    <b>{percent}%</b>
+                                </div>
                                 <span className="a2z-topic-bar" role="progressbar" aria-label={topic.name + ' progress'}
                                     aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
                                     <span style={{ width: percent + '%' }} />
+                                    <i style={{ left: topic.threshold + '%' }} />
                                 </span>
-                                <span className="a2z-topic-detail">{topic.completed} / {topic.total} videos completed</span>
-                                <span className="a2z-threshold-status">{topic.complete ? 'Threshold reached' : topic.needed + ' more videos to reach threshold'} ({topic.threshold}%)</span>
-                                <button type="button" className="a2z-topic-edit" aria-expanded={editingThreshold === topic.name}
-                                    onClick={() => setEditingThreshold(open => open === topic.name ? null : topic.name)}>Edit threshold</button>
+                                <div className="a2z-threshold-status"><span>Threshold {topic.threshold}%</span><strong>{topic.complete ? 'Reached' : `${topic.needed} videos to go`}</strong></div>
+                                <div className="a2z-topic-actions">
+                                    <button type="button" className="a2z-topic-open" onClick={() => {
+                                        setActiveCategory(topic.name);
+                                        setSearchQuery('');
+                                        setStatusFilter('all');
+                                        setActiveTab('checklist');
+                                    }}>Open checklist</button>
+                                    <button type="button" className="a2z-topic-edit" aria-expanded={editingThreshold === topic.name}
+                                        onClick={() => setEditingThreshold(open => open === topic.name ? null : topic.name)}>
+                                        {editingThreshold === topic.name ? 'Close threshold' : 'Edit threshold'}
+                                    </button>
+                                </div>
                                 {editingThreshold === topic.name && <div className="a2z-threshold-editor">
-                                    <label>{topic.threshold}%
-                                        <input type="range" min="1" max="100" value={topic.threshold}
+                                    <label><span>Completion target</span><strong>{topic.threshold}%</strong></label>
+                                    <input type="range" min="1" max="100" value={topic.threshold}
                                             onChange={event => updateThreshold(topic.name, event.target.value)} />
-                                    </label>
                                     <button type="button" onClick={() => updateThreshold(topic.name, 75)}>Reset to 75%</button>
                                 </div>}
-                                <button type="button" className="a2z-topic-open" onClick={() => {
-                                    setActiveCategory(topic.name);
-                                    setSearchQuery('');
-                                    setStatusFilter('all');
-                                    setActiveTab('checklist');
-                                }}>
-                                    Open checklist
-                                </button>
                                 <span className="a2z-topic-times">
-                                    <span>Done <b>{formatDurationSummary(topic.watchedTime)}</b></span>
-                                    <span>Left <b>{formatDurationSummary(topic.remainingTime)}</b></span>
+                                    <span><small>Watched</small><b>{formatDurationSummary(topic.watchedTime)}</b></span>
+                                    <span><small>Time left</small><b>{formatDurationSummary(topic.remainingTime)}</b></span>
                                 </span>
                                 <span className="a2z-topic-lc">
-                                    <strong>LeetCode</strong>
-                                    <span className="a2z-lc-counts"><span>{lcDone} done</span><span>{lcTotal - lcDone} left</span><span>{lcTotal} total</span></span>
+                                    <strong>Mapped LeetCode</strong>
+                                    <span className="a2z-lc-counts"><span><b>{lcDone}</b> done</span><span><b>{lcTotal - lcDone}</b> left</span><span><b>{lcTotal}</b> total</span></span>
                                 </span>
                             </article>;
                         })}
+                        </div>
+                    </section>)}
                     </div>
                 </section>
 

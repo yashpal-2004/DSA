@@ -3,49 +3,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChartNoAxesCombined, CheckCircle2, Clock, SlidersHorizontal } from 'lucide-react';
 import { DEFAULT_THRESHOLD, readThresholds, saveThresholds } from '../utils/roadmapThresholds';
+import { TOPIC_TIERS } from '../data/topicTiers';
 import './Analytics.css';
-
-const TOPIC_TIERS = [
-    {
-        id: 'basic',
-        title: 'Basic',
-        salary: '₹4–6 LPA',
-        readinessTarget: 70,
-        description: 'Core patterns and fundamentals for entry level DSA rounds.',
-        companies: [
-            { name: 'TCS', pay: '₹4.3 L median', url: 'https://www.weekday.works/post/fresher-salary-tcs-infosys-wipro-accenture' },
-            { name: 'Infosys', pay: '₹5 L median', url: 'https://www.weekday.works/post/fresher-salary-tcs-infosys-wipro-accenture' },
-            { name: 'Wipro', pay: '₹4.5 L median', url: 'https://www.weekday.works/post/fresher-salary-tcs-infosys-wipro-accenture' }
-        ],
-        topicIds: ['array', 'string', 'sorting', 'dictionary', 'set', 'tuple', 'matrix', 'two-pointer', 'prefix-sum']
-    },
-    {
-        id: 'intermediate',
-        title: 'Intermediate',
-        salary: '₹6–12 LPA',
-        readinessTarget: 80,
-        description: 'Common interview structures and multi-step problem solving.',
-        companies: [
-            { name: 'Accenture', pay: '₹5.5–9.1 L typical', url: 'https://www.weekday.works/salary/what-salary-does-accenture-pay/software-engineer' },
-            { name: 'TCS Digital / Prime', pay: '₹7–9+ L', url: 'https://www.weekday.works/post/fresher-salary-tcs-infosys-wipro-accenture' },
-            { name: 'Infosys DSE / SP L1', pay: '₹7–11 L', url: 'https://www.weekday.works/post/fresher-salary-tcs-infosys-wipro-accenture' }
-        ],
-        topicIds: ['linked-list', 'binary-search', 'sliding-window', 'stacks', 'queues', 'trees', 'recursion', 'greedy', 'bit-manipulation', 'prime-numbers', 'oops']
-    },
-    {
-        id: 'advanced',
-        title: 'Advanced',
-        salary: '₹12+ LPA',
-        readinessTarget: 90,
-        description: 'Higher complexity patterns used in advanced DSA interviews.',
-        companies: [
-            { name: 'Amazon', pay: '₹29.5 L+ reported', url: 'https://www.levels.fyi/companies/amazon/salaries/software-engineer/locations/india' },
-            { name: 'Google', pay: '₹42 L L3 total comp', url: 'https://www.levels.fyi/companies/google/salaries/software-engineer/levels/l3/locations/india' },
-            { name: 'Microsoft', pay: '₹26.9 L SDE total comp', url: 'https://www.levels.fyi/companies/microsoft/salaries/software-engineer/levels/sde/locations/india' }
-        ],
-        topicIds: ['backtracking', 'dp', 'trie', 'heaps', 'graph', 'topological-sort', 'shortest-paths']
-    }
-];
 
 const Dashboard = ({ topics, onToggleSolved }) => {
     const [order, setOrder] = useState('study');
