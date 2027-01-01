@@ -4,9 +4,13 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ChartNoAxesCombined, CheckCircle2, Clock, SlidersHorizontal } from 'lucide-react';
 import { DEFAULT_THRESHOLD, readThresholds, saveThresholds } from '../utils/roadmapThresholds';
 import { TOPIC_TIERS } from '../data/topicTiers';
+import { getQuestionIdentity } from '../utils/questionIdentity';
+import { useQuestionHistory } from './QuestionHistoryContext';
 import './Analytics.css';
 
 const Dashboard = ({ topics }) => {
+    const { questionHistory } = useQuestionHistory();
+    const solveDateByIdentity = useMemo(() => new Map(questionHistory.map(event => [event.identity, event.date])), [questionHistory]);
     const [order, setOrder] = useState('study');
     const [editing, setEditing] = useState(null);
     const changeThreshold = (id, value) => {
@@ -29,8 +33,10 @@ const Dashboard = ({ topics }) => {
         const total = topic.questions.length;
         const solved = topic.questions.filter(q => q.solved).length;
         const threshold = thresholds[topic.id] ?? DEFAULT_THRESHOLD;
-        const last = topic.questions.filter(q => q.solved && q.solvedAt)
-            .sort((a, b) => new Date(b.solvedAt) - new Date(a.solvedAt))[0];
+        const last = topic.questions.filter(q => q.solved).map(question => {
+            const date = solveDateByIdentity.get(getQuestionIdentity(question, topic.id)) || question.firstSolvedAt || question.solvedAt;
+            return date ? { ...question, solvedAt: date } : null;
+        }).filter(Boolean).sort((a, b) => String(b.solvedAt).localeCompare(String(a.solvedAt)))[0];
         return {
             ...topic, total, solved, last, threshold, remaining: total - solved,
             needed: Math.max(0, Math.ceil(total * threshold / 100) - solved),
@@ -41,7 +47,7 @@ const Dashboard = ({ topics }) => {
                 return { level, total: questions.length, solved: questions.filter(q => q.solved).length };
             })
         };
-    }).filter(topic => topic.total > 0), [topics, thresholds]);
+    }).filter(topic => topic.total > 0), [topics, thresholds, solveDateByIdentity]);
 
     const completedCount = cards.filter(topic => topic.complete).length;
     const ordered = [...cards].sort((a, b) => {

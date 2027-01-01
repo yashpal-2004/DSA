@@ -22,6 +22,7 @@ import CommandPalette from './components/CommandPalette';
 import TargetWidget from './components/TargetWidget';
 import StudyLoader from './components/StudyLoader';
 import { NoteSuggestionsProvider } from './components/NoteSuggestions';
+import { QuestionHistoryProvider } from './components/QuestionHistoryContext';
 
 
 import './components/Interface.css';
@@ -410,6 +411,7 @@ function App() {
           color: 'var(--text-main)',
           zoom: `${zoomLevel}%`
         }}>
+          <QuestionHistoryProvider topics={topics}>
           <Navbar topics={topics} />
           <CommandPalette
             topics={topics}
@@ -447,6 +449,7 @@ function App() {
             </Suspense>
             </NoteSuggestionsProvider>
           </main>
+          </QuestionHistoryProvider>
         </div>
       </ErrorBoundary>
     </Router>

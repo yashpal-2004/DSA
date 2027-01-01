@@ -1,25 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { getApps, initializeApp } from 'firebase/app';
-import { doc, getFirestore, onSnapshot } from 'firebase/firestore';
 import { Calendar, ChevronDown, ChevronUp, Clock, Target, BookOpen, CheckCircle2, CirclePlay } from 'lucide-react';
-import { submissionData } from '../data/submissions';
 import { a2zDurations } from '../data/a2zDurations';
 import './Planning.css';
-import { getQuestionIdentity, getUniqueQuestions } from '../utils/questionIdentity';
+import { getUniqueQuestions } from '../utils/questionIdentity';
 import { getStudyDateKey } from '../utils/studyDay';
+import { useQuestionHistory } from './QuestionHistoryContext';
 import {
     dateToInputValue, readStudyTargetDate, STUDY_TARGET_CHANGED_EVENT
 } from '../data/studyTarget';
-
-const a2zFirebaseConfig = {
-    apiKey: 'AIzaSyBQF_MD3goWyEdF-CLKbIS6yStN9yD_ypg',
-    authDomain: 'dsa-450-4fa5e.firebaseapp.com',
-    projectId: 'dsa-450-4fa5e',
-    storageBucket: 'dsa-450-4fa5e.firebasestorage.app',
-    messagingSenderId: '363783581030',
-    appId: '1:363783581030:web:4b354091054db1c151eca7',
-    measurementId: 'G-5E57MSK5ZL'
-};
 
 function addCalendarDays(date, days) {
     const next = new Date(date);
@@ -50,9 +38,7 @@ function formatWatchTime(seconds) {
 const StudyPlan = ({ topics }) => {
     const [targetDate, setTargetDate] = useState(readStudyTargetDate);
     const [now, setNow] = useState(() => new Date());
-    const [completedVideos, setCompletedVideos] = useState({});
-    const [videoSubmissions, setVideoSubmissions] = useState([]);
-    const [videoProgressLoaded, setVideoProgressLoaded] = useState(false);
+    const { questionHistory, a2zCompleted: completedVideos, a2zSubmissions: videoSubmissions, a2zHistoryReady: videoProgressLoaded } = useQuestionHistory();
     const [expandedMonth, setExpandedMonth] = useState(new Date().toLocaleString('default', { month: 'long', year: 'numeric' }));
 
     useEffect(() => {
@@ -68,25 +54,6 @@ const StudyPlan = ({ topics }) => {
     useEffect(() => {
         const timer = window.setInterval(() => setNow(new Date()), 60000);
         return () => window.clearInterval(timer);
-    }, []);
-
-    useEffect(() => {
-        try {
-            const app = getApps().find(existing => existing.name === 'a2z_dsa') || initializeApp(a2zFirebaseConfig, 'a2z_dsa');
-            const a2zDb = getFirestore(app);
-            return onSnapshot(doc(a2zDb, 'users', 'shared_global_user'), snapshot => {
-                setCompletedVideos(snapshot.exists() ? snapshot.data().completed || {} : {});
-                setVideoSubmissions(snapshot.exists() ? snapshot.data().submissions || [] : []);
-                setVideoProgressLoaded(true);
-            }, error => {
-                console.warn('Could not load A2Z video progress for the weekly plan:', error);
-                setVideoProgressLoaded(true);
-            });
-        } catch (error) {
-            console.warn('Could not connect the A2Z video progress to the weekly plan:', error);
-            queueMicrotask(() => setVideoProgressLoaded(true));
-            return undefined;
-        }
     }, []);
 
     const coreTopics = useMemo(() => topics.filter(topic => !topic.id.startsWith('babbar') && topic.id !== 'leetcode-top-150-plus'), [topics]);
@@ -109,24 +76,8 @@ const StudyPlan = ({ topics }) => {
             if (!days.has(key)) days.set(key, { questionIds: new Set(), videoIds: new Set() });
             return days.get(key);
         };
-        const coreQuestionIdentities = new Set(allQuestions.map(question => getQuestionIdentity(question, question.topicId)));
-        const seenQuestions = new Set();
-        submissionData.forEach(submission => {
-            const identity = `leetcode:${String(submission.id)}`;
-            if (submission.status !== 'Accepted' || !coreQuestionIdentities.has(identity) || seenQuestions.has(identity)) return;
-            const key = /^\d{4}-\d{2}-\d{2}$/.test(submission.date)
-                ? submission.date : getStudyDateKey(new Date(submission.date));
-            getDay(key).questionIds.add(String(submission.id));
-            seenQuestions.add(identity);
-        });
-        allQuestions.forEach(question => {
-            if (!question.solved || !question.solvedAt) return;
-            const identity = getQuestionIdentity(question, question.topicId);
-            if (!coreQuestionIdentities.has(identity) || seenQuestions.has(identity)) return;
-            const key = getStudyDateKey(new Date(question.solvedAt));
-            if (!key) return;
-            getDay(key).questionIds.add(String(question.id));
-            seenQuestions.add(identity);
+        questionHistory.forEach(event => {
+            if (event.date) getDay(event.date).questionIds.add(String(event.id));
         });
         videoSubmissions.forEach(submission => {
             const timestamp = Number(submission.timestamp);
@@ -135,7 +86,7 @@ const StudyPlan = ({ topics }) => {
             if (key) getDay(key).videoIds.add(String(submission.videoId));
         });
         return days;
-    }, [allQuestions, videoSubmissions]);
+    }, [questionHistory, videoSubmissions]);
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const weekStart = addCalendarDays(today, -((today.getDay() + 6) % 7));
     const dailyPlan = Array.from({ length: 7 }, (_, index) => {
@@ -176,7 +127,7 @@ const StudyPlan = ({ topics }) => {
         const solvedGrouped = {};
         const processedIds = new Set();
         const recordSolve = (dateInput, id) => {
-            const date = new Date(dateInput);
+            const date = /^\d{4}-\d{2}-\d{2}$/.test(String(dateInput)) ? new Date(`${dateInput}T12:00:00`) : new Date(dateInput);
             if (Number.isNaN(date.getTime()) || date < startOfYear || date > targetDate) return;
             const monthKey = date.toLocaleString('default', { month: 'long', year: 'numeric' });
             const weekIndex = Math.min(3, Math.floor((date.getDate() - 1) / 7));
@@ -186,15 +137,8 @@ const StudyPlan = ({ topics }) => {
             processedIds.add(String(id));
         };
 
-        submissionData.forEach(submission => {
-            if (submission.status === 'Accepted' && !processedIds.has(String(submission.id))) {
-                recordSolve(submission.date, submission.id);
-            }
-        });
-        allQuestions.forEach(question => {
-            if (question.solved && question.solvedAt && !processedIds.has(String(question.id))) {
-                recordSolve(question.solvedAt, question.id);
-            }
+        activityByDay.forEach((activity, dateKey) => {
+            activity.questionIds.forEach(id => recordSolve(dateKey, id));
         });
 
         let monthDate = new Date(startOfYear);
@@ -221,7 +165,7 @@ const StudyPlan = ({ topics }) => {
             monthDate.setMonth(monthDate.getMonth() + 1);
         }
         return months;
-    }, [allQuestions, dailyQuestionTarget, daysRemaining, now, targetDate]);
+    }, [activityByDay, dailyQuestionTarget, daysRemaining, now, targetDate]);
 
     return (
         <div className="container planning-page">

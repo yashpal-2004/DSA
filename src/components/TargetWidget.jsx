@@ -1,14 +1,10 @@
 import { STUDY_TARGET_CHANGED_EVENT, formatStudyTargetLabel, readStudyTargetDate } from '../data/studyTarget';
 import React, { useMemo, useState, useEffect } from 'react';
 import { Target } from 'lucide-react';
-import { initializeApp, getApps } from 'firebase/app';
-import { getFirestore, doc, onSnapshot } from 'firebase/firestore';
 import { a2zDurations } from '../data/a2zDurations';
-import { videosData } from '../data/a2zData';
-import { getLeetCodeNumber } from '../data/a2zLeetcodeMap';
-import { getQuestionIdentity, getUniqueQuestions } from '../utils/questionIdentity';
-import { submissionData } from '../data/submissions';
+import { getUniqueQuestions } from '../utils/questionIdentity';
 import { getStudyDateKey } from '../utils/studyDay';
+import { useQuestionHistory } from './QuestionHistoryContext';
 import './TargetWidget.css';
 
 const ESTIMATED_MINUTES_BY_DIFFICULTY = { easy: 20, medium: 35, hard: 55 };
@@ -29,9 +25,8 @@ function formatWatchTime(seconds) {
 
 const TargetWidget = ({ topics, inline = false }) => {
     const [targetDate, setTargetDate] = useState(readStudyTargetDate);
-    const [a2zCompleted, setA2zCompleted] = useState({});
-    const [a2zSubmissions, setA2zSubmissions] = useState([]);
     const [now, setNow] = useState(() => new Date());
+    const { questionHistory, a2zCompleted, a2zSubmissions } = useQuestionHistory();
 
     useEffect(() => {
         const refreshTarget = () => setTargetDate(readStudyTargetDate());
@@ -46,43 +41,6 @@ const TargetWidget = ({ topics, inline = false }) => {
     useEffect(() => {
         const timer = window.setInterval(() => setNow(new Date()), 60000);
         return () => window.clearInterval(timer);
-    }, []);
-
-    // Firebase real-time subscription for A2Z DSA sheet progress
-    useEffect(() => {
-        const a2zFirebaseConfig = {
-            apiKey: "AIzaSyBQF_MD3goWyEdF-CLKbIS6yStN9yD_ypg",
-            authDomain: "dsa-450-4fa5e.firebaseapp.com",
-            projectId: "dsa-450-4fa5e",
-            storageBucket: "dsa-450-4fa5e.firebasestorage.app",
-            messagingSenderId: "363783581030",
-            appId: "1:363783581030:web:4b354091054db1c151eca7",
-            measurementId: "G-5E57MSK5ZL"
-        };
-
-        try {
-            const a2zApp = getApps().find(app => app.name === 'a2z_dsa') 
-                || initializeApp(a2zFirebaseConfig, 'a2z_dsa');
-            const a2zDb = getFirestore(a2zApp);
-
-            const docRef = doc(a2zDb, 'users', 'shared_global_user');
-            const unsubscribe = onSnapshot(docRef, (snap) => {
-                if (snap.exists()) {
-                    const data = snap.data();
-                    setA2zCompleted(data.completed || {});
-                    setA2zSubmissions(data.submissions || []);
-                } else {
-                    setA2zCompleted({});
-                    setA2zSubmissions([]);
-                }
-            }, (err) => {
-                console.warn("Failed to listen to a2z progress in widget:", err);
-            });
-
-            return () => unsubscribe();
-        } catch (err) {
-            console.error("Firebase init failed in TargetWidget:", err);
-        }
     }, []);
 
     const stats = useMemo(() => {
@@ -110,41 +68,10 @@ const TargetWidget = ({ topics, inline = false }) => {
         );
 
         const todayKey = getStudyDateKey(now);
-        const knownQuestionIdentities = new Set(uniqueQuestions.map(question => getQuestionIdentity(question, question.topicId)));
-        const questionById = new Map(uniqueQuestions.map(question => [String(question.id), question]));
-        const earliestA2zSolveDateByQuestion = new Map();
-        a2zSubmissions.forEach(submission => {
-            const timestamp = Number(submission?.timestamp);
-            if (!Number.isFinite(timestamp) || timestamp <= 0) return;
-            const video = videosData.find(item => String(item.id) === String(submission.videoId));
-            const questionId = getLeetCodeNumber(video?.title || '')?.num?.match(/\d+/)?.[0];
-            if (!questionId || !knownQuestionIdentities.has(`leetcode:${questionId}`)) return;
-            const date = getStudyDateKey(new Date(timestamp));
-            if (!date) return;
-            const previousDate = earliestA2zSolveDateByQuestion.get(String(questionId));
-            if (!previousDate || date < previousDate) earliestA2zSolveDateByQuestion.set(String(questionId), date);
-        });
-        const seenQuestionIdentities = new Set();
-        const questionIdsDoneToday = new Set();
-        submissionData.forEach(submission => {
-            const identity = `leetcode:${String(submission.id)}`;
-            if (submission.status !== 'Accepted' || !knownQuestionIdentities.has(identity) || seenQuestionIdentities.has(identity)) return;
-            seenQuestionIdentities.add(identity);
-            if (submission.date === todayKey) questionIdsDoneToday.add(String(submission.id));
-        });
-        uniqueQuestions.forEach(question => {
-            const identity = getQuestionIdentity(question, question.topicId);
-            const firstSolvedAt = question.firstSolvedAt || question.solvedAt;
-            if (!question.solved || !firstSolvedAt || seenQuestionIdentities.has(identity)) return;
-            seenQuestionIdentities.add(identity);
-            const savedDate = getStudyDateKey(new Date(firstSolvedAt));
-            const a2zDate = earliestA2zSolveDateByQuestion.get(String(question.id));
-            const originalDate = a2zDate && a2zDate < savedDate ? a2zDate : savedDate;
-            if (originalDate === todayKey) questionIdsDoneToday.add(String(question.id));
-        });
-        const questionDoneToday = questionIdsDoneToday.size;
-        const questionTimeDoneToday = [...questionIdsDoneToday].reduce((total, questionId) => {
-            const difficulty = String(questionById.get(questionId)?.difficulty || 'medium').toLowerCase();
+        const questionsDoneToday = questionHistory.filter(event => event.date === todayKey);
+        const questionDoneToday = new Set(questionsDoneToday.map(event => event.id)).size;
+        const questionTimeDoneToday = questionsDoneToday.reduce((total, event) => {
+            const difficulty = String(event.question.difficulty || 'medium').toLowerCase();
             return total + (ESTIMATED_MINUTES_BY_DIFFICULTY[difficulty] || 35);
         }, 0);
         const completedVideoIdsToday = new Set(a2zSubmissions.filter(submission => {
@@ -172,7 +99,7 @@ const TargetWidget = ({ topics, inline = false }) => {
             videoDoneToday,
             videoDoneSecondsToday
         };
-    }, [topics, a2zCompleted, a2zSubmissions, targetDate, now]);
+    }, [topics, a2zCompleted, a2zSubmissions, questionHistory, targetDate, now]);
 
     const todayQuestionPercent = stats.todayQuestionTarget ? Math.min(100, stats.questionDoneToday / stats.todayQuestionTarget * 100) : 0;
     const todayQuestionTimePercent = stats.todayQuestionTimeTarget ? Math.min(100, stats.questionTimeDoneToday / stats.todayQuestionTimeTarget * 100) : 0;

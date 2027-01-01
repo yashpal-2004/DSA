@@ -1,6 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { initializeApp, getApps } from 'firebase/app';
-import { getFirestore, doc, onSnapshot } from 'firebase/firestore';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
     PanelsTopLeft, LibraryBig, Activity, Route, CalendarDays, ClipboardCheck,
@@ -8,10 +6,8 @@ import {
 } from 'lucide-react';
 import './Navbar.css';
 import './NavigationMenu.css';
-import { submissionData } from '../data/submissions';
-import { videosData } from '../data/a2zData';
-import { getLeetCodeNumber } from '../data/a2zLeetcodeMap';
 import { getStudyDateKey } from '../utils/studyDay';
+import { useQuestionHistory } from './QuestionHistoryContext';
 
 const mainLinks = [
     { to: '/', icon: PanelsTopLeft, label: 'Overview' },
@@ -36,19 +32,6 @@ const shortcuts = [
     { href: 'https://takeuforward.org/commit-45', icon: BookOpen, label: 'Commit 45' }
 ];
 
-const a2zFirebaseConfig = {
-    apiKey: "AIzaSyBQF_MD3goWyEdF-CLKbIS6yStN9yD_ypg",
-    authDomain: "dsa-450-4fa5e.firebaseapp.com",
-    projectId: "dsa-450-4fa5e",
-    storageBucket: "dsa-450-4fa5e.firebasestorage.app",
-    messagingSenderId: "363783581030",
-    appId: "1:363783581030:web:4b354091054db1c151eca7",
-    measurementId: "G-5E57MSK5ZL"
-};
-
-const a2zApp = getApps().find(app => app.name === 'a2z_dsa') || initializeApp(a2zFirebaseConfig, 'a2z_dsa');
-const a2zDb = getFirestore(a2zApp);
-
 function previousStudyDate(dateKey) {
     const [year, month, day] = dateKey.split('-').map(Number);
     return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
@@ -68,61 +51,18 @@ function getCurrentStreak(dateKeys, now = new Date()) {
 
 function NavbarStreaks({ topics }) {
     const [now, setNow] = useState(() => new Date());
-    const [videoDates, setVideoDates] = useState(() => new Set());
-    const [a2zSubmissions, setA2zSubmissions] = useState([]);
+    const { questionHistory, a2zSubmissions } = useQuestionHistory();
+    const videoDates = new Set(a2zSubmissions
+        .filter(item => item?.timestamp && Number.isFinite(Number(item.timestamp)))
+        .map(item => getStudyDateKey(new Date(Number(item.timestamp))))
+        .filter(Boolean));
 
     useEffect(() => {
         const timer = window.setInterval(() => setNow(new Date()), 60_000);
         return () => window.clearInterval(timer);
     }, []);
 
-    useEffect(() => onSnapshot(doc(a2zDb, 'users', 'shared_global_user'), snapshot => {
-        const submissions = snapshot.data()?.submissions || [];
-        setA2zSubmissions(submissions);
-        setVideoDates(new Set(submissions
-            .filter(item => item?.timestamp && Number.isFinite(Number(item.timestamp)))
-            .map(item => getStudyDateKey(new Date(Number(item.timestamp))))
-            .filter(Boolean)));
-    }, error => {
-        console.error('Unable to load A2Z video streak:', error);
-        setVideoDates(new Set());
-    }), []);
-
-    const questionStreak = (() => {
-        const activeDates = new Set();
-        const processedIds = new Set();
-        const earliestA2zDateByQuestion = new Map();
-        a2zSubmissions.forEach(submission => {
-            const timestamp = Number(submission?.timestamp);
-            if (!Number.isFinite(timestamp) || timestamp <= 0) return;
-            const video = videosData.find(item => String(item.id) === String(submission.videoId));
-            const questionId = getLeetCodeNumber(video?.title || '')?.num?.match(/\d+/)?.[0];
-            if (!questionId) return;
-            const date = getStudyDateKey(new Date(timestamp));
-            if (!date) return;
-            const previous = earliestA2zDateByQuestion.get(String(questionId));
-            if (!previous || date < previous) earliestA2zDateByQuestion.set(String(questionId), date);
-        });
-        submissionData.forEach(item => {
-            const id = String(item.id);
-            if (item.status === 'Accepted' && item.date && !processedIds.has(id)) {
-                activeDates.add(item.date);
-                processedIds.add(id);
-            }
-        });
-        topics.forEach(topic => topic.questions?.forEach(question => {
-            const id = String(question.id);
-            const firstSolvedAt = question.firstSolvedAt || question.solvedAt;
-            if (question.solved && firstSolvedAt && !processedIds.has(id)) {
-                const savedDate = getStudyDateKey(new Date(firstSolvedAt));
-                const linkedA2zDate = earliestA2zDateByQuestion.get(id);
-                activeDates.add(linkedA2zDate && linkedA2zDate < savedDate ? linkedA2zDate : savedDate);
-                processedIds.add(id);
-            }
-        }));
-        activeDates.delete('');
-        return getCurrentStreak(activeDates, now);
-    })();
+    const questionStreak = getCurrentStreak(new Set(questionHistory.map(event => event.date).filter(Boolean)), now);
     const videoStreak = getCurrentStreak(videoDates, now);
 
     return <div className="navbar-streaks" aria-label="Study streaks">

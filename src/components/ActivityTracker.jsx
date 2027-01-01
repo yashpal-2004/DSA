@@ -3,26 +3,14 @@ import { getQuestionStats } from '../utils/questionStats';
 import { getUniqueQuestions } from '../utils/questionIdentity';
 import SheetHero from './SheetHero';
 import './ActivityTracker.css';
-import React, { useEffect, useMemo, useState } from 'react';
-import { getApps, initializeApp } from 'firebase/app';
-import { doc, getFirestore, onSnapshot } from 'firebase/firestore';
+import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 const Motion = motion;
 import { Calendar, CheckCircle2, Flame, History, Award, Info, Hash, ChevronRight, ChevronLeft, Zap } from 'lucide-react';
 import {
     PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip
 } from 'recharts';
-import { submissionData } from '../data/submissions';
-import { videosData } from '../data/a2zData';
-import { getLeetCodeNumber } from '../data/a2zLeetcodeMap';
-
-const activityFirebaseConfig = {
-    apiKey: 'AIzaSyBQF_MD3goWyEdF-CLKbIS6yStN9yD_ypg', authDomain: 'dsa-450-4fa5e.firebaseapp.com',
-    projectId: 'dsa-450-4fa5e', storageBucket: 'dsa-450-4fa5e.firebasestorage.app',
-    messagingSenderId: '363783581030', appId: '1:363783581030:web:4b354091054db1c151eca7', measurementId: 'G-5E57MSK5ZL'
-};
-const activityFirebaseApp = getApps().find(app => app.name === 'a2z_dsa') || initializeApp(activityFirebaseConfig, 'a2z_dsa');
-const activityDb = getFirestore(activityFirebaseApp);
+import { useQuestionHistory } from './QuestionHistoryContext';
 
 
 const levels = ['Easy', 'Medium', 'Hard'];
@@ -44,10 +32,7 @@ const ActivityTracker = ({ topics }) => {
         const requestedYear = Number(new URLSearchParams(window.location.search).get('year'));
         return Number.isInteger(requestedYear) && requestedYear >= 1970 && requestedYear <= 2200 ? requestedYear : currentYear;
     });
-    const [a2zSubmissions, setA2zSubmissions] = useState([]);
-    useEffect(() => onSnapshot(doc(activityDb, 'users', 'shared_global_user'), snapshot => {
-        setA2zSubmissions(snapshot.exists() ? snapshot.data().submissions || [] : []);
-    }, error => console.warn('Could not load A2Z solve-date history for activity:', error)), []);
+    const { questionHistory } = useQuestionHistory();
     // Study days and streaks renew at 5:30 AM local time.
 
 
@@ -58,74 +43,11 @@ const ActivityTracker = ({ topics }) => {
 
 
 
-    // 1. Extract all solved questions with logical dates from ALL TOPICS (dynamic updates)
-    const activityFromTopics = useMemo(() => {
-        const originalA2zDateByQuestion = new Map();
-        a2zSubmissions.forEach(submission => {
-            const timestamp = Number(submission?.timestamp);
-            if (!Number.isFinite(timestamp) || timestamp <= 0) return;
-            const video = videosData.find(item => String(item.id) === String(submission.videoId));
-            const questionId = getLeetCodeNumber(video?.title || '')?.num?.match(/\d+/)?.[0];
-            if (!questionId) return;
-            const questionDate = getLogicalDateStr(new Date(timestamp));
-            const previousDate = originalA2zDateByQuestion.get(String(questionId));
-            if (!previousDate || questionDate < previousDate) originalA2zDateByQuestion.set(String(questionId), questionDate);
-        });
-        const solvedQuestions = [];
-        topics.forEach(topic => {
-            topic.questions.forEach(q => {
-                const originalSolvedAt = q.firstSolvedAt || q.solvedAt;
-                if (q.solved && originalSolvedAt) {
-                    const qDate = new Date(originalSolvedAt);
-                    const savedDate = getLogicalDateStr(qDate);
-                    const linkedA2zDate = originalA2zDateByQuestion.get(String(q.id));
-                    // A migrated legacy solve may have received today's fallback timestamp.
-                    // Prefer the earlier original A2Z completion event for an exact LC match.
-                    const logicalDate = linkedA2zDate && linkedA2zDate < savedDate ? linkedA2zDate : savedDate;
-                    solvedQuestions.push({
-                        ...q,
-                        topicName: topic.topicName,
-                        topicId: topic.id,
-                        logicalDate,
-                        timestamp: new Date(`${logicalDate}T12:00:00`).getTime()
-                    });
-                }
-            });
-        });
-        return solvedQuestions;
-    }, [topics, a2zSubmissions]);
-
-    // 2. Combine with submissionData
     const dailyActivity = useMemo(() => {
-        const combined = [];
-        const processedIds = new Set();
-
-        // 1. Add everything from submissionData first (reliable historical dates)
-        submissionData.forEach(s => {
-            if (s.status === 'Accepted' && !processedIds.has(String(s.id))) {
-                combined.push({
-                    id: s.id,
-                    title: s.title,
-                    difficulty: s.difficulty,
-                    logicalDate: s.date,
-                    timestamp: new Date(s.date).getTime(),
-                    fromSubmission: true
-                });
-                processedIds.add(String(s.id));
-            }
-        });
-
-        // 2. Add from topics only if the question is NOT in submissionData
-        // (This catches new solves or things not synced yet)
-        activityFromTopics.forEach(q => {
-            if (!processedIds.has(String(q.id))) {
-                combined.push(q);
-                processedIds.add(String(q.id));
-            }
-        });
-
-        const grouped = combined.reduce((acc, q) => {
-            const dateStr = q.logicalDate;
+        const grouped = questionHistory.reduce((acc, event) => {
+            const dateStr = event.date;
+            const question = event.question;
+            const q = { ...question, id: event.id, logicalDate: dateStr, timestamp: new Date(`${dateStr}T12:00:00`).getTime() };
             if (!acc[dateStr]) acc[dateStr] = { questions: [], timestamp: q.timestamp };
             acc[dateStr].questions.push(q);
             if (q.timestamp > acc[dateStr].timestamp) acc[dateStr].timestamp = q.timestamp;
@@ -138,7 +60,7 @@ const ActivityTracker = ({ topics }) => {
                 ...data
             }))
             .sort((a, b) => b.timestamp - a.timestamp);
-    }, [activityFromTopics]);
+    }, [questionHistory]);
 
     const monthlyActivity = useMemo(() => {
         const months = new Map();

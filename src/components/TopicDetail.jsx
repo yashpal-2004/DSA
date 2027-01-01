@@ -7,6 +7,8 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { Search, ChevronLeft, ExternalLink, CheckCircle, Bookmark, Filter, MessageSquare, MessageCircle, X, Send, CalendarCheck2, ArrowUpDown } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { getQuestionIdentity } from '../utils/questionIdentity';
+import { useQuestionHistory } from './QuestionHistoryContext';
 const Motion = motion;
 import './TopicDetail.css';
 
@@ -14,6 +16,9 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
     const { id } = useParams();
     const [searchParams] = useSearchParams();
     const topic = topics.find(t => t.id === id);
+    const { questionHistory } = useQuestionHistory();
+    const solveDateByIdentity = useMemo(() => new Map(questionHistory.map(event => [event.identity, event.date])), [questionHistory]);
+    const getSolveDate = question => solveDateByIdentity.get(getQuestionIdentity(question, id)) || question.firstSolvedAt || question.solvedAt || '';
 
     const [searchTerm, setSearchTerm] = useState(() => searchParams.get('q') || '');
     const [searchMode, setSearchMode] = useState(() => searchParams.get('m') === 'title' ? 'title' : 'id');
@@ -69,12 +74,12 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
             case 'id-desc': sorted.sort((a, b) => Number(b.id) - Number(a.id)); break;
             case 'title-az': sorted.sort((a, b) => a.title.localeCompare(b.title)); break;
             case 'title-za': sorted.sort((a, b) => b.title.localeCompare(a.title)); break;
-            case 'date-newest': sorted.sort((a, b) => (b.solvedAt ? new Date(b.solvedAt) : 0) - (a.solvedAt ? new Date(a.solvedAt) : 0)); break;
-            case 'date-oldest': sorted.sort((a, b) => (a.solvedAt ? new Date(a.solvedAt) : Infinity) - (b.solvedAt ? new Date(b.solvedAt) : Infinity)); break;
+            case 'date-newest': sorted.sort((a, b) => getSolveDate(b).localeCompare(getSolveDate(a))); break;
+            case 'date-oldest': sorted.sort((a, b) => (getSolveDate(a) || '9999-12-31').localeCompare(getSolveDate(b) || '9999-12-31')); break;
             default: break;
         }
         return sorted;
-    }, [topic, searchTerm, searchMode, difficultyFilter, statusFilter, sortOrder, a2zOnly]);
+    }, [topic, searchTerm, searchMode, difficultyFilter, statusFilter, sortOrder, a2zOnly, solveDateByIdentity]);
 
     useEffect(() => {
         const queryTerm = searchParams.get('q');
@@ -150,7 +155,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
                         <div className="topic-problem-meta"><span>#{q.id}</span><A2ZMatchBadge id={q.id} topicId={topic.id} />{q.tag && <span className="topic-tag">{q.tag}</span>}</div>
                         <h3>{q.leetcodeLink ? <a href={q.leetcodeLink} target="_blank" rel="noopener noreferrer">{q.title} <ExternalLink size={14} /></a> : q.title}</h3>
                         <NotePreview text={q.comment} />
-                        {q.solved && q.solvedAt && <div className="topic-date"><CalendarCheck2 size={14} /> {new Date(q.solvedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div>}
+                        {getSolveDate(q) && <div className="topic-date"><CalendarCheck2 size={14} /> {new Date(/^\d{4}-\d{2}-\d{2}$/.test(getSolveDate(q)) ? `${getSolveDate(q)}T12:00:00` : getSolveDate(q)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div>}
                     </div>
                     <span className={'badge badge-' + (q.difficulty || 'Easy').toLowerCase()}>{q.difficulty || 'Easy'}</span>
                     <div className="topic-actions">

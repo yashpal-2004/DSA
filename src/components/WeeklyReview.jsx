@@ -1,21 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { getApps, initializeApp } from 'firebase/app';
-import { doc, getFirestore, onSnapshot } from 'firebase/firestore';
 import { Activity, ArrowRight, BookOpen, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Flame, Target } from 'lucide-react';
-import { submissionData } from '../data/submissions';
 import { a2zDurations } from '../data/a2zDurations';
-import { videosData } from '../data/a2zData';
-import { getLeetCodeNumber } from '../data/a2zLeetcodeMap';
-import { getQuestionIdentity, getUniqueQuestions } from '../utils/questionIdentity';
+import { getUniqueQuestions } from '../utils/questionIdentity';
 import { getStudyDateKey } from '../utils/studyDay';
+import { useQuestionHistory } from './QuestionHistoryContext';
 import { readStudyTargetDate, STUDY_TARGET_CHANGED_EVENT } from '../data/studyTarget';
 import './WeeklyReview.css';
-
-const firebaseConfig = {
-    apiKey: 'AIzaSyBQF_MD3goWyEdF-CLKbIS6yStN9yD_ypg', authDomain: 'dsa-450-4fa5e.firebaseapp.com',
-    projectId: 'dsa-450-4fa5e', storageBucket: 'dsa-450-4fa5e.firebasestorage.app',
-    messagingSenderId: '363783581030', appId: '1:363783581030:web:4b354091054db1c151eca7', measurementId: 'G-5E57MSK5ZL'
-};
 
 function dateFromKey(key) {
     const [year, month, day] = key.split('-').map(Number);
@@ -44,22 +34,11 @@ function prettyDelta(value, period = 'week') {
 }
 
 export default function WeeklyReview({ topics }) {
-    const [completedVideos, setCompletedVideos] = useState({});
-    const [videoReady, setVideoReady] = useState(false);
+    const { questionHistory, a2zCompleted: completedVideos, a2zHistoryReady: videoReady } = useQuestionHistory();
     const [targetDate, setTargetDate] = useState(readStudyTargetDate);
     const [now, setNow] = useState(() => new Date());
-    const [loadError, setLoadError] = useState(false);
     const [reviewPeriod, setReviewPeriod] = useState('week');
     const [periodOffset, setPeriodOffset] = useState(0);
-
-    useEffect(() => {
-        const app = getApps().find(item => item.name === 'a2z_dsa') || initializeApp(firebaseConfig, 'a2z_dsa');
-        return onSnapshot(doc(getFirestore(app), 'users', 'shared_global_user'), snapshot => {
-            setCompletedVideos(snapshot.exists() ? snapshot.data().completed || {} : {});
-            setLoadError(false);
-            setVideoReady(true);
-        }, () => { setLoadError(true); setVideoReady(true); });
-    }, []);
     useEffect(() => {
         const timer = window.setInterval(() => setNow(new Date()), 60000);
         const refresh = () => setTargetDate(readStudyTargetDate());
@@ -69,48 +48,6 @@ export default function WeeklyReview({ topics }) {
     }, []);
 
     const uniqueQuestions = useMemo(() => getUniqueQuestions(topics), [topics]);
-    const questionHistory = useMemo(() => {
-        const byIdentity = new Map(uniqueQuestions.map(question => [getQuestionIdentity(question, question.topicId), question]));
-        const events = [];
-        const seen = new Set();
-        const mappedVideoDates = new Map();
-        // A2Z checkmarks are synced with main-sheet LeetCode questions. Their
-        // completion date can recover the original day if an old solve was
-        // migrated with a newer fallback timestamp.
-        Object.entries(completedVideos).forEach(([videoId, timestamp]) => {
-            const numeric = Number(timestamp);
-            if (!Number.isFinite(numeric) || numeric <= 0) return;
-            const video = videosData.find(item => String(item.id) === String(videoId));
-            const number = getLeetCodeNumber(video?.title || '')?.num?.match(/\d+/)?.[0];
-            if (!number) return;
-            const identity = `leetcode:${number}`;
-            const date = getStudyDateKey(new Date(numeric));
-            if (!byIdentity.has(identity) || !date) return;
-            const priorDate = mappedVideoDates.get(identity);
-            if (!priorDate || date < priorDate) mappedVideoDates.set(identity, date);
-        });
-        // Imported accepted history is used first, matching the Activity page's dedupe order.
-        for (const submission of submissionData) {
-            if (submission.status !== 'Accepted') continue;
-            const identity = `leetcode:${submission.id}`;
-            const question = byIdentity.get(identity);
-            if (!question || seen.has(identity) || !/^\d{4}-\d{2}-\d{2}$/.test(submission.date || '')) continue;
-            seen.add(identity);
-            events.push({ identity, date: submission.date, question });
-        }
-        for (const question of uniqueQuestions) {
-            const identity = getQuestionIdentity(question, question.topicId);
-            const timestamp = question.firstSolvedAt || question.solvedAt;
-            if (seen.has(identity) || (!timestamp && !mappedVideoDates.has(identity))) continue;
-            const storedDate = timestamp ? getStudyDateKey(new Date(timestamp)) : '';
-            const videoDate = mappedVideoDates.get(identity) || '';
-            const date = storedDate && videoDate ? (storedDate < videoDate ? storedDate : videoDate) : (storedDate || videoDate);
-            if (!date) continue;
-            seen.add(identity);
-            events.push({ identity, date, question });
-        }
-        return events;
-    }, [uniqueQuestions, completedVideos]);
 
     const currentStart = useMemo(() => mondayOf(dateFromKey(getStudyDateKey(now))), [now]);
     const currentStartKey = keyFromDate(currentStart);
@@ -283,7 +220,6 @@ export default function WeeklyReview({ topics }) {
                 <div className="next-week-progress"><span>A2Z videos</span><strong>{videoDone} / {videoTotal}</strong><div className="pace-track video-progress"><i style={{ width: `${videoTotal ? videoDone / videoTotal * 100 : 0}%` }}/></div></div>
             </article>
         </section>
-        {loadError && <p className="weekly-data-note">A2Z video history is temporarily unavailable. Question history is still shown; refresh the page to retry the video sync.</p>}
         {videoReady && <p className="weekly-source-note">A completed video is counted once using its current completion record. Main-sheet question history keeps its original solve date if its checkmark is toggled later.</p>}
     </div>;
 }
