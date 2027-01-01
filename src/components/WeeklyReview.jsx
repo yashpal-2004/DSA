@@ -125,9 +125,10 @@ export default function WeeklyReview({ topics }) {
         });
         return { questions, videos };
     }, [questionHistory, completedVideos, currentStartKey, currentStart]);
-    const periodStart = reviewPeriod === 'week'
+    const periodStart = useMemo(() => reviewPeriod === 'week'
         ? addDays(currentStart, periodOffset * 7)
-        : new Date(currentStart.getFullYear(), currentStart.getMonth() + periodOffset, 1, 12);
+        : new Date(currentStart.getFullYear(), currentStart.getMonth() + periodOffset, 1, 12),
+    [reviewPeriod, periodOffset, currentStart]);
     const previousPeriodStart = reviewPeriod === 'week'
         ? addDays(periodStart, -7)
         : new Date(periodStart.getFullYear(), periodStart.getMonth() - 1, 1, 12);
