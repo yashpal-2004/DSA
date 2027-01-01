@@ -1,5 +1,5 @@
 import { getQuestionStats } from '../utils/questionStats';
-import { DEFAULT_THRESHOLD, readThresholds, saveThresholds } from '../utils/roadmapThresholds';
+import { getDefaultThreshold, readThresholds, saveThresholds } from '../utils/roadmapThresholds';
 import React, { useEffect, useMemo, useState } from 'react';
 import './Planning.css';
 import { useNavigate } from 'react-router-dom';
@@ -149,7 +149,7 @@ const Roadmap = ({ topics }) => {
         const topic = topicsById.get(step.topicId);
         const stats = getQuestionStats(topic?.questions || []);
         const { total, solved } = stats;
-        const threshold = thresholds[step.topicId] ?? DEFAULT_THRESHOLD;
+        const threshold = thresholds[step.topicId] ?? getDefaultThreshold(step.topicId);
         const required = Math.ceil(total * threshold / 100);
         const levels = Object.entries(stats.levels).map(([level, counts]) => ({ level, ...counts }));
         return { ...step, total, solved, threshold, required, levels, complete: total > 0 && solved >= required, available: !!topic };
@@ -213,8 +213,8 @@ const Roadmap = ({ topics }) => {
                                     value={step.threshold} onChange={event => updateThreshold(step.topicId, event.target.value)} />
                                 <div className="roadmap-threshold-meta">
                                     <span>{step.total ? `${step.required} of ${step.total} required` : 'No questions available'}</span>
-                                    <button type="button" className="roadmap-reset" disabled={step.threshold === DEFAULT_THRESHOLD}
-                                        onClick={() => updateThreshold(step.topicId, DEFAULT_THRESHOLD)}>Reset</button>
+                                    <button type="button" className="roadmap-reset" disabled={step.threshold === getDefaultThreshold(step.topicId)}
+                                        onClick={() => updateThreshold(step.topicId, getDefaultThreshold(step.topicId))}>Reset</button>
                                 </div>
                             </div>
                             <div className="roadmap-levels">{step.levels.map(({ level, solved, total }) =>

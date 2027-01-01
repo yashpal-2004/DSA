@@ -2,7 +2,7 @@ import SortDropdown from './SortDropdown';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChartNoAxesCombined, CheckCircle2, Clock, Layers3, SlidersHorizontal } from 'lucide-react';
-import { DEFAULT_THRESHOLD, readThresholds, saveThresholds } from '../utils/roadmapThresholds';
+import { getDefaultThreshold, readThresholds, saveThresholds } from '../utils/roadmapThresholds';
 import { TOPIC_TIERS } from '../data/topicTiers';
 import { getQuestionIdentity } from '../utils/questionIdentity';
 import { findA2ZVideos } from '../utils/a2zMatch';
@@ -33,7 +33,7 @@ const Dashboard = ({ topics }) => {
     const cards = useMemo(() => topics.map(topic => {
         const total = topic.questions.length;
         const solved = topic.questions.filter(q => q.solved).length;
-        const threshold = thresholds[topic.id] ?? DEFAULT_THRESHOLD;
+        const threshold = thresholds[topic.id] ?? getDefaultThreshold(topic.id);
         const a2zQuestions = topic.questions.filter(question => findA2ZVideos(question.id, topic.id).length > 0);
         const a2zLessons = a2zQuestions.reduce((sum, question) => sum + findA2ZVideos(question.id, topic.id).length, 0);
         const last = topic.questions.filter(q => q.solved).map(question => {
@@ -156,7 +156,7 @@ const Dashboard = ({ topics }) => {
                     <label htmlFor={'home-threshold-' + topic.id}>Completion threshold <strong>{topic.threshold}%</strong></label>
                     <input id={'home-threshold-' + topic.id} type="range" min="1" max="100" step="1"
                         value={topic.threshold} onChange={event => changeThreshold(topic.id, event.target.value)} />
-                    <button type="button" onClick={() => changeThreshold(topic.id, DEFAULT_THRESHOLD)}>Reset to 75%</button>
+                    <button type="button" onClick={() => changeThreshold(topic.id, getDefaultThreshold(topic.id))}>Reset to default</button>
                 </div>}
                 {topic.needed > 0 && <div className="mastery-needed-count">
                     {topic.needed} more question{topic.needed !== 1 ? 's' : ''} to reach threshold

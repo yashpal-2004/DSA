@@ -3,7 +3,8 @@ export const TOPIC_TIERS = [
         id: 'basic',
         title: 'Basic',
         salary: '₹4–6 LPA',
-        readinessTarget: 70,
+        defaultThreshold: 80,
+        readinessTarget: 80,
         description: 'Core patterns and fundamentals for entry level DSA rounds.',
         companies: [
             { name: 'TCS', pay: '₹4.3 L median', url: 'https://www.weekday.works/post/fresher-salary-tcs-infosys-wipro-accenture' },
@@ -17,7 +18,8 @@ export const TOPIC_TIERS = [
         id: 'intermediate',
         title: 'Intermediate',
         salary: '₹6–12 LPA',
-        readinessTarget: 80,
+        defaultThreshold: 70,
+        readinessTarget: 70,
         description: 'Common interview structures and multi-step problem solving.',
         companies: [
             { name: 'Accenture', pay: '₹5.5–9.1 L typical', url: 'https://www.weekday.works/salary/what-salary-does-accenture-pay/software-engineer' },
@@ -31,7 +33,8 @@ export const TOPIC_TIERS = [
         id: 'advanced',
         title: 'Advanced',
         salary: '₹12+ LPA',
-        readinessTarget: 90,
+        defaultThreshold: 60,
+        readinessTarget: 60,
         description: 'Higher complexity patterns used in advanced DSA interviews.',
         companies: [
             { name: 'Amazon', pay: '₹29.5 L+ reported', url: 'https://www.levels.fyi/companies/amazon/salaries/software-engineer/locations/india' },

@@ -1,5 +1,11 @@
+import { TOPIC_TIERS } from '../data/topicTiers';
+
 export const THRESHOLD_KEY = 'dsa-roadmap-thresholds-v1';
 export const DEFAULT_THRESHOLD = 75;
+
+export function getDefaultThreshold(topicId) {
+    return TOPIC_TIERS.find(tier => tier.topicIds.includes(topicId))?.defaultThreshold ?? DEFAULT_THRESHOLD;
+}
 
 export function readThresholds() {
     try {
