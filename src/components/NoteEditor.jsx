@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import React, { useRef, useState } from 'react';
-import { Bold, Italic, Heading2, List, ListOrdered, Code, SquareCode, TextQuote, Eye, Pencil, Link2 } from 'lucide-react';
+import { Bold, Italic, Heading2, List, ListOrdered, Code, SquareCode, TextQuote, Eye, Pencil, Link2, Copy, Check, Maximize2, X } from 'lucide-react';
 import './NoteEditor.css';
 import { useNoteSuggestions } from '../utils/noteSuggestionsContext';
 
@@ -28,6 +28,53 @@ function PythonText({ text }) {
     });
 }
 
+function CodeBlock({ text }) {
+    const [copied, setCopied] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    const copyCode = async () => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1600);
+        } catch {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            const success = document.execCommand('copy');
+            textarea.remove();
+            if (success) {
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1600);
+            }
+        }
+    };
+    return <>
+        <div className="note-code-block">
+            <div className="note-code-actions" data-note-copy-control>
+                <button type="button" className="note-code-copy" onClick={copyCode}
+                    aria-label={copied ? 'Code copied' : 'Copy code'} title={copied ? 'Copied' : 'Copy code'}>
+                    {copied ? <Check size={14} /> : <Copy size={14} />}{copied ? 'Copied' : 'Copy'}
+                </button>
+                <button type="button" className="note-code-copy" onClick={() => setExpanded(true)}
+                    aria-label="View code in full screen" title="View code in full screen">
+                    <Maximize2 size={14} />View
+                </button>
+            </div>
+            <pre className="python-code-block"><code><PythonText text={text} /></code></pre>
+        </div>
+        {expanded && createPortal(<div className="note-code-overlay" data-note-copy-control role="dialog" aria-modal="true" aria-label="Code full view"
+            onMouseDown={event => { if (event.target === event.currentTarget) setExpanded(false); }}>
+            <section className="note-code-fullview">
+                <header><strong>Code</strong><button type="button" onClick={() => setExpanded(false)} aria-label="Close full view"><X size={18} /></button></header>
+                <pre className="python-code-block"><code><PythonText text={text} /></code></pre>
+            </section>
+        </div>, document.body)}
+    </>;
+}
+
 export function NoteContent({ text = '' }) {
     const lines = text.split('\n');
     const blocks = [];
@@ -38,7 +85,7 @@ export function NoteContent({ text = '' }) {
             i++;
             while (i < lines.length && !lines[i].trim().startsWith(fence)) code.push(lines[i++]);
             if (i < lines.length) i++;
-            blocks.push(<pre key={i} className="python-code-block"><code><PythonText text={code.join('\n')} /></code></pre>);
+            blocks.push(<CodeBlock key={i} text={code.join('\n')} />);
         } else if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
             const ordered = /^\s*\d+\./.test(line);
             const pattern = ordered ? /^\s*\d+\.\s+/ : /^\s*[-*]\s+/;
@@ -72,6 +119,7 @@ function serializeNote(root) {
     const read = node => {
         if (node.nodeType === Node.TEXT_NODE) return node.textContent.replace(/\u200b/g, '');
         if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        if (node.hasAttribute('data-note-copy-control')) return '';
         const tag = node.tagName.toLowerCase();
         const children = Array.from(node.childNodes).map(read).join('');
         if (tag === 'a') {
