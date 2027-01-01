@@ -3,6 +3,7 @@ import SortDropdown from './SortDropdown';
 import { getStudyDateKey as getLogicalDateStr, localDateKey } from '../utils/studyDay';
 import A2ZActivity from './A2ZActivity';
 import A2ZVideoPlayer from './A2ZVideoPlayer';
+import LaterButton from './LaterButton';
 import './A2ZBadges.css';
 import StudyLoader from './StudyLoader';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -188,7 +189,7 @@ let cachedSubmissionsList = null;
 let cachedAnnotations = null;
 
 // ---- A2Z DSA Tracker Page ----
-const A2ZDsaSheet = ({ topics = [], onToggleSolved }) => {
+const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComment }) => {
     const [completedMap, setCompletedMap] = useState(cachedCompletedMap || {});
     const [lcSolvedMap, setLcSolvedMap] = useState(cachedLcSolvedMap || {});
     const [submissionsList, setSubmissionsList] = useState(cachedSubmissionsList || []);
@@ -202,6 +203,8 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved }) => {
     });
     const [annotations, setAnnotations] = useState(cachedAnnotations || {});
     const [editingNote, setEditingNote] = useState(null);
+    const [editing75Note, setEditing75Note] = useState(null);
+    const [note75Text, setNote75Text] = useState('');
     const [noteText, setNoteText] = useState('');
     const [annotationError, setAnnotationError] = useState('');
     const annotationRef = doc(a2zDb, 'users', userId, 'preferences', 'videoNotes');
@@ -890,6 +893,11 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved }) => {
                                         </button>}
                                         {mainQuestion && <span className={'a2z-75day-state' + (isMainQuestionSolved ? ' is-done' : '')}>{isMainQuestionSolved ? <CheckCircle size={13} /> : <Target size={12} />}{isMainQuestionSolved ? 'Main solved' : 'Main sheet'}</span>}
                                         <button type="button" className="a2z-75day-play" onClick={() => setActiveVideo(video)}><Play size={14} fill="currentColor" /> Watch lesson</button>
+                                        {mainQuestion && <>
+                                            <button type="button" className={'a2z-75day-action' + (mainQuestion.bookmarked ? ' is-active' : '')} aria-pressed={!!mainQuestion.bookmarked} title={mainQuestion.bookmarked ? 'Remove bookmark' : 'Save question'} onClick={() => onToggleBookmark?.(mainQuestion.topicId, mainQuestion.id)}><Bookmark size={15} /><span>{mainQuestion.bookmarked ? 'Saved' : 'Save'}</span></button>
+                                            <LaterButton topicId={mainQuestion.topicId} questionId={mainQuestion.id} />
+                                            <button type="button" className={'a2z-75day-action' + (mainQuestion.comment?.trim() ? ' is-active' : '')} title="Edit question notes" onClick={() => { setEditing75Note(mainQuestion); setNote75Text(mainQuestion.comment || ''); }}><MessageCircle size={15} /><span>Notes</span></button>
+                                        </>}
                                         {video.leetcode && <a className="a2z-75day-open" href={'https://leetcode.com/problems/' + video.leetcode.slug + '/'} target="_blank" rel="noopener noreferrer" aria-label={'Open ' + item.title + ' on LeetCode'} title="Open on LeetCode"><ExternalLink size={15} /></a>}
                                     </div>
                                 </article>;
@@ -1251,6 +1259,18 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved }) => {
                         <div className="a2z-note-footer">
                             <button type="button" onClick={() => setEditingNote(null)}>Cancel</button>
                             <button type="button" onClick={() => { updateAnnotation(editingNote.id, { note: noteText }); setEditingNote(null); }}>Save note</button>
+                        </div>
+                    </section>
+                </div>, document.body
+            )}
+            {editing75Note && createPortal(
+                <div className="a2z-note-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setEditing75Note(null); }}>
+                    <section className="glass-card a2z-note-dialog" role="dialog" aria-modal="true" aria-label="Main sheet question notes">
+                        <h2>Question notes</h2><p>{editing75Note.title}</p>
+                        <NoteEditor value={note75Text} onChange={setNote75Text} />
+                        <div className="a2z-note-footer">
+                            <button type="button" onClick={() => setEditing75Note(null)}>Cancel</button>
+                            <button type="button" onClick={() => { onSaveComment?.(editing75Note.topicId, editing75Note.id, note75Text); setEditing75Note(null); }}>Save note</button>
                         </div>
                     </section>
                 </div>, document.body

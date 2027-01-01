@@ -168,7 +168,7 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
                                         >
                                             <MessageCircle size={22} color={(q.comment?.trim()?.length > 0) ? 'var(--primary)' : '#cbb8aa'} fill={(q.comment?.trim()?.length > 0) ? 'var(--primary)20' : 'none'} strokeWidth={2.5} />
                                         </button>
-                                        <LaterButton topicId={q.topicId} questionId={q.id} />
+                                        <LaterButton topicId={q.topicId} questionId={q.id} showLabel />
                                         <button
                                             onClick={(e) => { e.stopPropagation(); onToggleBookmark(q.topicId, q.id); }}
                                             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
