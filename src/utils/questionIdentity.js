@@ -28,14 +28,24 @@ export function getQuestionIdentity(question, topicId = '') {
 
 export function syncSolvedAcrossIdentities(topics) {
     const solvedByIdentity = new Map();
+    const firstSolvedByIdentity = new Map();
     for (const topic of topics) {
         for (const question of topic.questions || []) {
-            if (!question.solved) continue;
             const identity = getQuestionIdentity(question, topic.id);
-            const savedAt = question.solvedAt ? new Date(question.solvedAt).getTime() : 0;
+            const firstSolvedAt = question.firstSolvedAt || question.solvedAt || null;
+            if (firstSolvedAt) {
+                const savedAt = new Date(firstSolvedAt).getTime();
+                const current = firstSolvedByIdentity.get(identity);
+                if (!current || savedAt < current.savedAt) {
+                    firstSolvedByIdentity.set(identity, { savedAt, value: firstSolvedAt });
+                }
+            }
+            if (!question.solved) continue;
+            const solvedAt = question.firstSolvedAt || question.solvedAt || null;
+            const savedAt = solvedAt ? new Date(solvedAt).getTime() : 0;
             const current = solvedByIdentity.get(identity);
             if (!current || savedAt > current.savedAt) {
-                solvedByIdentity.set(identity, { solvedAt: savedAt, value: question.solvedAt || null });
+                solvedByIdentity.set(identity, { solvedAt: savedAt, value: solvedAt });
             }
         }
     }
@@ -43,10 +53,14 @@ export function syncSolvedAcrossIdentities(topics) {
     return topics.map(topic => {
         let changed = false;
         const questions = (topic.questions || []).map(question => {
-            const solvedMatch = solvedByIdentity.get(getQuestionIdentity(question, topic.id));
-            if (!solvedMatch || (question.solved && question.solvedAt === solvedMatch.value)) return question;
+            const identity = getQuestionIdentity(question, topic.id);
+            const solvedMatch = solvedByIdentity.get(identity);
+            const firstSolvedAt = firstSolvedByIdentity.get(identity)?.value || question.firstSolvedAt || question.solvedAt || null;
+            const solved = Boolean(solvedMatch);
+            const solvedAt = solved ? (firstSolvedAt || solvedMatch.value) : null;
+            if (Boolean(question.solved) === solved && question.solvedAt === solvedAt && question.firstSolvedAt === firstSolvedAt) return question;
             changed = true;
-            return { ...question, solved: true, solvedAt: solvedMatch.value };
+            return { ...question, solved, solvedAt, firstSolvedAt };
         });
         return changed ? { ...topic, questions } : topic;
     });

@@ -116,6 +116,30 @@ function findA2ZVideoForQuestion(questionTitle) {
     return ranked[0]?.video || null;
 }
 
+const storedLcIsSolved = value => typeof value === 'object' && value !== null ? Boolean(value.solved) : Boolean(value);
+
+function findMainSheetQuestionForVideo(topics, item, video) {
+    const ids = (video.leetcode?.num || '').match(/\d+/g) || [];
+    const slug = video.leetcode?.slug;
+    const candidates = getUniqueQuestions(topics).filter(question => {
+        const questionSlug = (question.leetcodeLink || question.url || '').match(/\/problems\/([^/]+)/i)?.[1]?.toLowerCase();
+        return ids.includes(String(question.id)) || (slug && questionSlug === slug.toLowerCase());
+    });
+    if (!candidates.length) return null;
+    if (candidates.length === 1) return candidates[0];
+    const titleWords = new Set(normalizeQuestionWords(item?.title || video.title));
+    return candidates.map(question => {
+        const words = normalizeQuestionWords(question.title);
+        return { question, score: words.filter(word => titleWords.has(word)).length / Math.max(words.length, titleWords.size) };
+    }).sort((a, b) => b.score - a.score)[0]?.question || candidates[0];
+}
+
+function isVideoLeetCodeSolved(topics, solvedMap, video) {
+    if (!video.leetcode) return false;
+    const mainQuestion = findMainSheetQuestionForVideo(topics, { title: video.title }, video);
+    return mainQuestion ? Boolean(mainQuestion.solved) : storedLcIsSolved(solvedMap[video.id]);
+}
+
 // Achievement badges definitions
 const BADGES = [
     { id: 'first_step', title: 'First Step', desc: 'Any progress made', threshold: 0.01, tier: 'bronze', icon: Footprints },
@@ -388,11 +412,22 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
 
     // Toggles solved state for a LeetCode problem
     const handleToggleLcSolved = (videoId) => {
+        const video = processedVideos.find(item => item.id === videoId);
+        const mainQuestion = video && findMainSheetQuestionForVideo(topics, { title: video.title }, video);
+        if (mainQuestion && onToggleSolved) {
+            onToggleSolved(mainQuestion.topicId, mainQuestion.id);
+            return;
+        }
         const nextLc = { ...lcSolvedMap };
-        if (nextLc[videoId]) {
-            delete nextLc[videoId];
+        const current = nextLc[videoId];
+        const firstSolvedAt = current && typeof current === 'object'
+            ? current.firstSolvedAt || current.solvedAt || null
+            : null;
+        if (storedLcIsSolved(current)) {
+            nextLc[videoId] = { solved: false, firstSolvedAt };
         } else {
-            nextLc[videoId] = true;
+            const originalSolveDate = firstSolvedAt || new Date().toISOString();
+            nextLc[videoId] = { solved: true, firstSolvedAt: originalSolveDate, solvedAt: originalSolveDate };
         }
         setLcSolvedMap(nextLc);
         saveProgress(completedMap, nextLc, submissionsList);
@@ -420,11 +455,11 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
             if (completedMap[video.id]) completedDuration += video.duration || 0;
             if (video.leetcode) {
                 totalLcCount++;
-                if (lcSolvedMap[video.id]) solvedLcCount++;
+                if (isVideoLeetCodeSolved(topics, lcSolvedMap, video)) solvedLcCount++;
             }
         }
         return { totalDuration, completedDuration, totalLcCount, solvedLcCount };
-    }, [completedMap, lcSolvedMap]);
+    }, [completedMap, lcSolvedMap, topics]);
     const remainingDuration = totalDuration - completedDuration;
     const remainingLcCount = totalLcCount - solvedLcCount;
 
@@ -450,9 +485,9 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
 
     // Categorized video summary counts
     const topicProgress = useMemo(() => {
-        const topics = new Map();
+        const topicMap = new Map();
         processedVideos.forEach(video => {
-            const topic = topics.get(video.category) || { name: video.category, total: 0, completed: 0, watchedTime: 0, remainingTime: 0, lcQuestions: new Map() };
+            const topic = topicMap.get(video.category) || { name: video.category, total: 0, completed: 0, watchedTime: 0, remainingTime: 0, lcQuestions: new Map() };
             topic.total += 1;
             if (completedMap[video.id]) {
                 topic.completed += 1;
@@ -462,12 +497,12 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
             }
             if (video.leetcode) {
                 const key = String(video.leetcode.num);
-                topic.lcQuestions.set(key, !!lcSolvedMap[video.id] || !!topic.lcQuestions.get(key));
+                topic.lcQuestions.set(key, isVideoLeetCodeSolved(topics, lcSolvedMap, video) || !!topic.lcQuestions.get(key));
             }
-            topics.set(video.category, topic);
+            topicMap.set(video.category, topic);
         });
-        return [...topics.values()];
-    }, [completedMap, lcSolvedMap]);
+        return [...topicMap.values()];
+    }, [completedMap, lcSolvedMap, topics]);
 
     const topicMastery = useMemo(() => {
         const entries = topicProgress.map(topic => {
@@ -545,12 +580,13 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
             // Status filter
             if (statusFilter === 'completed' && !completedMap[v.id]) return false;
             if (statusFilter === 'incomplete' && completedMap[v.id]) return false;
-            if (statusFilter === 'leetcode-solved' && (!v.leetcode || !lcSolvedMap[v.id])) return false;
-            if (statusFilter === 'leetcode-unsolved' && (!v.leetcode || lcSolvedMap[v.id])) return false;
+            const leetcodeSolved = isVideoLeetCodeSolved(topics, lcSolvedMap, v);
+            if (statusFilter === 'leetcode-solved' && (!v.leetcode || !leetcodeSolved)) return false;
+            if (statusFilter === 'leetcode-unsolved' && (!v.leetcode || leetcodeSolved)) return false;
 
             return true;
         });
-    }, [activeCategory, searchQuery, statusFilter, completedMap, lcSolvedMap, annotations]);
+    }, [activeCategory, searchQuery, statusFilter, completedMap, lcSolvedMap, annotations, topics]);
 
     const seventyFiveDayMatches = useMemo(() => SEVENTY_FIVE_DAY_SECTIONS.map(section => ({
         title: section.title,
@@ -565,23 +601,6 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
         try { localStorage.setItem('a2z-75day-hide-non-leetcode-v1', String(hideNonLeetCode75)); }
         catch { /* Preference storage may be unavailable in private browsing. */ }
     }, [hideNonLeetCode75]);
-    const mainSheetQuestions = useMemo(() => getUniqueQuestions(topics), [topics]);
-    const findMainSheetQuestion = (item, video) => {
-        const ids = (video.leetcode?.num || '').match(/\d+/g) || [];
-        const slug = video.leetcode?.slug;
-        const candidates = mainSheetQuestions.filter(question => {
-            const questionSlug = (question.leetcodeLink || question.url || '').match(/\/problems\/([^/]+)/i)?.[1]?.toLowerCase();
-            return ids.includes(String(question.id)) || (slug && questionSlug === slug.toLowerCase());
-        });
-        if (!candidates.length) return null;
-        if (candidates.length === 1) return candidates[0];
-        const titleWords = new Set(normalizeQuestionWords(item.title));
-        return candidates.map(question => {
-            const words = normalizeQuestionWords(question.title);
-            return { question, score: words.filter(word => titleWords.has(word)).length / Math.max(words.length, titleWords.size) };
-        }).sort((a, b) => b.score - a.score)[0]?.question || candidates[0];
-    };
-
     // Calendar Heatmap generation
 
 
@@ -878,7 +897,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
                             {section.items.map((item, itemIndex) => {
                                 const video = item.video;
                                 const isCompleted = !!completedMap[video.id];
-                                const mainQuestion = findMainSheetQuestion(item, video);
+                                const mainQuestion = findMainSheetQuestionForVideo(topics, item, video);
                                 const isMainQuestionSolved = !!mainQuestion?.solved;
                                 return <article key={section.title + item.title} className="a2z-75day-item">
                                     <span className="a2z-75day-index">{String(itemIndex + 1).padStart(2, '0')}</span>
@@ -1193,7 +1212,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
                                 <div className="a2z-video-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(340px, 100%), 1fr))', gap: '1.25rem' }}>
                                     {filteredVideos.map(video => {
                                         const isCompleted = !!completedMap[video.id];
-                                        const isLcSolved = !!lcSolvedMap[video.id];
+                                        const isLcSolved = isVideoLeetCodeSolved(topics, lcSolvedMap, video);
                                         const completionTime = completedMap[video.id];
                                         
                                         let formattedCheckTime = '';

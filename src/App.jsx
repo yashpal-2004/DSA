@@ -142,13 +142,22 @@ function App() {
             const questionsById = new Map((dbTopic.questions || []).map(q => [String(q.id), q]));
             const mergedQuestions = initialTopic.questions.map(iq => {
               const dq = questionsById.get(String(iq.id));
-              return dq ? {
+              if (!dq) return {
                 ...iq,
-                solved: dq.solved || iq.solved || false,
+                firstSolvedAt: iq.firstSolvedAt || (iq.solved ? iq.solvedAt || new Date().toISOString() : null),
+                solvedAt: iq.solved ? iq.solvedAt || iq.firstSolvedAt || new Date().toISOString() : null
+              };
+              const solved = Boolean(dq.solved || iq.solved);
+              const firstSolvedAt = dq.firstSolvedAt || dq.solvedAt || iq.firstSolvedAt || (iq.solved ? iq.solvedAt || new Date().toISOString() : null);
+              return {
+                ...iq,
+                ...dq,
+                solved,
                 bookmarked: dq.bookmarked || false,
                 comment: dq.comment || "",
-                solvedAt: dq.solvedAt || (iq.solved ? new Date().toISOString() : null)
-              } : iq;
+                firstSolvedAt,
+                solvedAt: solved ? (dq.solvedAt || firstSolvedAt) : null
+              };
             });
             return { ...initialTopic, questions: mergedQuestions };
           }
@@ -175,7 +184,8 @@ function App() {
               const hasSolveStateMigration = reconciledTopic.questions.some(question => {
                 const stored = questionsById.get(String(question.id));
                 return Boolean(question.solved) !== Boolean(stored?.solved) ||
-                  (question.solved && question.solvedAt && stored?.solvedAt !== question.solvedAt);
+                  (question.solved && question.solvedAt && stored?.solvedAt !== question.solvedAt) ||
+                  (question.firstSolvedAt && stored?.firstSolvedAt !== question.firstSolvedAt);
               });
 
               if (!isSameStructure || hasSolveStateMigration) {
@@ -185,7 +195,8 @@ function App() {
                     ...question,
                     bookmarked: existingQ.bookmarked || false,
                     comment: existingQ.comment || "",
-                    solvedAt: question.solved ? (question.solvedAt || existingQ.solvedAt || null) : null
+                    firstSolvedAt: question.firstSolvedAt || existingQ.firstSolvedAt || existingQ.solvedAt || null,
+                    solvedAt: question.solved ? (question.solvedAt || question.firstSolvedAt || existingQ.solvedAt || null) : null
                   } : question;
                 });
 
@@ -279,15 +290,22 @@ function App() {
 
     const identity = getQuestionIdentity(clickedQuestion, topicId);
     const nowSolved = !clickedQuestion.solved;
-    const solvedAt = nowSolved ? new Date().toISOString() : null;
+    const identityHistory = topics
+      .filter(topic => topic.questions.some(question => getQuestionIdentity(question, topic.id) === identity))
+      .flatMap(topic => topic.questions.filter(question => getQuestionIdentity(question, topic.id) === identity)
+        .map(question => question.firstSolvedAt || question.solvedAt).filter(Boolean))
+      .sort((a, b) => new Date(a) - new Date(b))[0] || null;
+    const firstSolvedAt = clickedQuestion.firstSolvedAt || identityHistory || clickedQuestion.solvedAt || null;
+    const solvedAt = nowSolved ? (firstSolvedAt || new Date().toISOString()) : null;
+    const retainedFirstSolvedAt = firstSolvedAt || (nowSolved ? solvedAt : null);
     const changedTopics = [];
     const nextTopics = topics.map(topic => {
       let changed = false;
       const questions = topic.questions.map(question => {
         if (getQuestionIdentity(question, topic.id) !== identity) return question;
-        if (Boolean(question.solved) === nowSolved && question.solvedAt === solvedAt) return question;
+        if (Boolean(question.solved) === nowSolved && question.solvedAt === solvedAt && question.firstSolvedAt === retainedFirstSolvedAt) return question;
         changed = true;
-        return { ...question, solved: nowSolved, solvedAt };
+        return { ...question, solved: nowSolved, solvedAt, firstSolvedAt: retainedFirstSolvedAt };
       });
       if (!changed) return topic;
       const updatedTopic = { ...topic, questions };
@@ -317,6 +335,7 @@ function App() {
             leetcodeLink: question.leetcodeLink || `https://leetcode.com/problems/${question.title.toLowerCase().replace(/ /g, '-')}/`,
             solved: true,
             solvedAt: question.solvedAt || new Date().toISOString(),
+            firstSolvedAt: question.firstSolvedAt || question.solvedAt || new Date().toISOString(),
             comment: "",
             bookmarked: false
           };
