@@ -1,10 +1,11 @@
 import SortDropdown from './SortDropdown';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChartNoAxesCombined, CheckCircle2, Clock, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, ChartNoAxesCombined, CheckCircle2, Clock, Layers3, SlidersHorizontal } from 'lucide-react';
 import { DEFAULT_THRESHOLD, readThresholds, saveThresholds } from '../utils/roadmapThresholds';
 import { TOPIC_TIERS } from '../data/topicTiers';
 import { getQuestionIdentity } from '../utils/questionIdentity';
+import { findA2ZVideos } from '../utils/a2zMatch';
 import { useQuestionHistory } from './QuestionHistoryContext';
 import './Analytics.css';
 
@@ -33,12 +34,18 @@ const Dashboard = ({ topics }) => {
         const total = topic.questions.length;
         const solved = topic.questions.filter(q => q.solved).length;
         const threshold = thresholds[topic.id] ?? DEFAULT_THRESHOLD;
+        const a2zQuestions = topic.questions.filter(question => findA2ZVideos(question.id, topic.id).length > 0);
+        const a2zLessons = a2zQuestions.reduce((sum, question) => sum + findA2ZVideos(question.id, topic.id).length, 0);
         const last = topic.questions.filter(q => q.solved).map(question => {
             const date = solveDateByIdentity.get(getQuestionIdentity(question, topic.id)) || question.firstSolvedAt || question.solvedAt;
             return date ? { ...question, solvedAt: date } : null;
         }).filter(Boolean).sort((a, b) => String(b.solvedAt).localeCompare(String(a.solvedAt)))[0];
         return {
             ...topic, total, solved, last, threshold, remaining: total - solved,
+            a2zTotal: a2zQuestions.length,
+            a2zSolved: a2zQuestions.filter(question => question.solved).length,
+            a2zLeft: a2zQuestions.filter(question => !question.solved).length,
+            a2zLessons,
             needed: Math.max(0, Math.ceil(total * threshold / 100) - solved),
             complete: total > 0 && solved * 100 >= threshold * total,
             percent: total ? Math.round(solved / total * 100) : 0,
@@ -50,6 +57,10 @@ const Dashboard = ({ topics }) => {
     }).filter(topic => topic.total > 0), [topics, thresholds, solveDateByIdentity]);
 
     const completedCount = cards.filter(topic => topic.complete).length;
+    const a2zTotal = cards.reduce((sum, topic) => sum + topic.a2zTotal, 0);
+    const a2zSolved = cards.reduce((sum, topic) => sum + topic.a2zSolved, 0);
+    const a2zLeft = cards.reduce((sum, topic) => sum + topic.a2zLeft, 0);
+    const a2zLessons = cards.reduce((sum, topic) => sum + topic.a2zLessons, 0);
     const ordered = [...cards].sort((a, b) => {
         if (order === 'solved') return b.solved - a.solved || b.percent - a.percent || a.topicName.localeCompare(b.topicName);
         if (order === 'remaining') return b.remaining - a.remaining || a.topicName.localeCompare(b.topicName);
@@ -64,6 +75,10 @@ const Dashboard = ({ topics }) => {
         questionsTotal: ordered.filter(topic => tier.topicIds.includes(topic.id)).reduce((sum, topic) => sum + topic.total, 0),
         questionsSolved: ordered.filter(topic => tier.topicIds.includes(topic.id)).reduce((sum, topic) => sum + topic.solved, 0),
         questionsLeft: ordered.filter(topic => tier.topicIds.includes(topic.id)).reduce((sum, topic) => sum + topic.remaining, 0),
+        a2zTotal: ordered.filter(topic => tier.topicIds.includes(topic.id)).reduce((sum, topic) => sum + topic.a2zTotal, 0),
+        a2zSolved: ordered.filter(topic => tier.topicIds.includes(topic.id)).reduce((sum, topic) => sum + topic.a2zSolved, 0),
+        a2zLeft: ordered.filter(topic => tier.topicIds.includes(topic.id)).reduce((sum, topic) => sum + topic.a2zLeft, 0),
+        a2zLessons: ordered.filter(topic => tier.topicIds.includes(topic.id)).reduce((sum, topic) => sum + topic.a2zLessons, 0),
         topicsDone: ordered.filter(topic => tier.topicIds.includes(topic.id) && topic.solved === topic.total).length,
         topicsAtThreshold: ordered.filter(topic => tier.topicIds.includes(topic.id) && topic.complete).length
     }));
@@ -83,6 +98,7 @@ const Dashboard = ({ topics }) => {
             <div><strong>{completedCount}</strong><span>Threshold reached</span></div>
             <div><strong>{cards.length - completedCount}</strong><span>Topics left</span></div>
             <div><strong>{cards.length}</strong><span>Total topics</span></div>
+            <div className="mastery-summary-a2z"><strong>{a2zSolved}/{a2zTotal}</strong><span>A2Z matched solved · {a2zLeft} left · {a2zLessons} lessons</span></div>
         </div>
         <div className="topic-tier-list">
             {tierSections.map(tier => <section className={'topic-tier topic-tier-' + tier.id} key={tier.id} aria-labelledby={'topic-tier-' + tier.id}>
@@ -94,6 +110,7 @@ const Dashboard = ({ topics }) => {
                         <span className={`topic-tier-readiness-chip ${tier.readinessGap > 0 ? 'is-pending' : 'is-reached'}`}>
                             Readiness target {tier.readinessTarget}%{tier.readinessGap > 0 ? ` · ${tier.readinessGap}% to go` : ' · reached'}
                         </span>
+                        <span className="topic-tier-a2z-chip"><Layers3 size={13} /> A2Z {tier.a2zSolved}/{tier.a2zTotal} solved · {tier.a2zLeft} left</span>
                     </div>
                     <p>{tier.description}</p>
                 </header>
@@ -143,6 +160,11 @@ const Dashboard = ({ topics }) => {
                 </div>}
                 {topic.needed > 0 && <div className="mastery-needed-count">
                     {topic.needed} more question{topic.needed !== 1 ? 's' : ''} to reach threshold
+                </div>}
+                {topic.a2zTotal > 0 && <div className="analytics-a2z-coverage">
+                    <span><Layers3 size={13} /> A2Z course</span>
+                    <strong>{topic.a2zSolved}/{topic.a2zTotal} solved</strong>
+                    <small>{topic.a2zLeft} left · {topic.a2zLessons} lesson{topic.a2zLessons === 1 ? '' : 's'}</small>
                 </div>}
                 <div className="analytics-levels">{topic.levels.map(({ level, solved, total }) => <div key={level}>
                     <span className={'level-' + level.toLowerCase()}>{level}</span><strong>{solved}/{total}</strong>

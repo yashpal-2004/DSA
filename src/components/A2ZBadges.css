@@ -156,6 +156,18 @@
     line-height: 1.4;
     white-space: nowrap;
 }
+.a2z-match-badge small { display: inline-grid; min-width: 14px; height: 14px; place-items: center; padding: 0 2px; border-radius: 99px; background: #70451e16; font-size: .58rem; }
+.a2z-video-picker { position: relative; display: inline-flex; flex: 0 0 auto; width: max-content; min-width: max-content; z-index: 3; }
+.a2z-video-picker-trigger { display: inline-flex !important; flex: 0 0 auto; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; justify-content: center; gap: .3rem; width: max-content; min-width: max-content; min-height: 30px; padding: .4rem .6rem; border: 1px solid #dfcfc0; border-radius: 8px; background: #f3e5e4; color: var(--primary); cursor: pointer; font-size: .75rem; font-weight: 700; line-height: 1.2; white-space: nowrap !important; }
+.a2z-video-picker-trigger > svg, .a2z-video-picker-trigger > small { flex: 0 0 auto; }
+.a2z-video-picker-trigger:hover, .a2z-video-picker-trigger[aria-expanded="true"] { border-color: #bd9299; background: #efdddc; }
+.a2z-video-picker-trigger small { display: inline-grid; min-width: 16px; height: 16px; place-items: center; padding: 0 3px; border-radius: 99px; background: #6b2d3d18; font-size: .62rem; }
+.a2z-video-picker.is-compact .a2z-video-picker-trigger { min-height: 28px; padding: .35rem; }
+.a2z-video-picker-menu { position: fixed; z-index: 10000; display: grid; width: min(360px, calc(100vw - 24px)); max-height: min(280px, calc(100vh - 24px)); overflow: auto; padding: .35rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); box-shadow: 0 12px 30px #29131d30; }
+.a2z-video-picker-menu button { display: flex; align-items: center; justify-content: space-between; gap: .7rem; width: 100%; padding: .55rem; border: 0; border-radius: 7px; background: transparent; color: var(--text-main); text-align: left; cursor: pointer; }
+.a2z-video-picker-menu button:hover, .a2z-video-picker-menu button:focus-visible { background: #f3e5e4; color: var(--primary); }
+.a2z-video-picker-menu button span { display: grid; gap: .15rem; min-width: 0; font-size: .75rem; font-weight: 650; }
+.a2z-video-picker-menu button small { color: var(--text-muted); font-size: .63rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
 
 .a2z-dashboard-tab {
     display: inline-flex; align-items: center; gap: .5rem;

@@ -28,6 +28,7 @@
 .topic-tier-title h3 { color: var(--text-main); font-size: 1.2rem; line-height: 1.2; }
 .topic-tier-salary { padding: .2rem .5rem; border-radius: 999px; background: #f1e3df; color: var(--primary); font-size: .72rem; font-weight: 800; }
 .topic-tier-progress-chip, .topic-tier-readiness-chip { padding: .2rem .5rem; border: 1px solid #b9d9c0; border-radius: 999px; background: #e9f4eb; color: #287456; font-size: .68rem; font-weight: 800; }
+.topic-tier-a2z-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .2rem .5rem; border: 1px solid #e8d2a8; border-radius: 999px; background: #fff4df; color: #94610f; font-size: .68rem; font-weight: 800; }
 .topic-tier-readiness-chip.is-pending { border-color: #e8d2a8; background: #fff4df; color: #94610f; }
 .topic-tier-heading p { flex-basis: 100%; margin: 0; color: var(--text-muted); font-size: .78rem; }
 .topic-tier-count { margin-left: auto; color: var(--text-muted); font-size: .75rem; font-weight: 700; }
@@ -101,6 +102,10 @@
 .mastery-complete .mastery-status strong { color: #287456; }
 .mastery-progress .mastery-status strong { color: var(--primary); }
 .mastery-threshold { color: var(--text-muted); font-size: .68rem; margin-top: .15rem; }
+.analytics-a2z-coverage { display: flex; align-items: center; gap: .4rem; min-width: 0; margin: .55rem 0; padding: .4rem .5rem; border: 1px solid #e8d2a8; border-radius: 7px; background: #fff8eb; color: #87520b; font-size: .7rem; }
+.analytics-a2z-coverage > span { display: inline-flex; align-items: center; gap: .25rem; font-weight: 700; }
+.analytics-a2z-coverage > strong { margin-left: auto; color: #70451e; white-space: nowrap; }
+.analytics-a2z-coverage > small { color: #94610f; white-space: nowrap; }
 
 :root .study-workspace .analytics-card .mastery-status,
 :root .study-workspace .analytics-card .mastery-threshold { color: #e7ccc4; }
@@ -235,4 +240,6 @@
 }
 .mastery-summary strong { font-size: 1.2rem; color: var(--primary); }
 .mastery-summary > div:first-child strong { color: #287456; }
+.mastery-summary .mastery-summary-a2z strong { color: #a45a08; }
+.mastery-summary .mastery-summary-a2z span { font-size: .74rem; }
 .mastery-summary span { font-size: .8rem; color: var(--text-muted); font-weight: 600; }

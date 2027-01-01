@@ -2,7 +2,7 @@ import { getStudyDateKey, localDateKey as keyOf } from '../utils/studyDay';
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Code2, ExternalLink, PlayCircle } from 'lucide-react';
 import { videosData } from '../data/a2zData';
-import { getLeetCodeNumber } from '../data/a2zLeetcodeMap';
+import { getLeetCodeIds, getLeetCodeNumber } from '../data/a2zLeetcodeMap';
 import { useQuestionHistory } from './QuestionHistoryContext';
 import { getUniqueQuestions } from '../utils/questionIdentity';
 import './ActivityTracker.css';
@@ -32,8 +32,7 @@ export default function A2ZActivity({ submissions, lcSolvedMap = {}, topics = []
     selected.forEach(s => { if (!days.has(s.date)) days.set(s.date, []); days.get(s.date).push(s); });
     const a2zLeetCodeVideos = useMemo(() => new Map(videosData.flatMap(video => {
         const mapping = getLeetCodeNumber(video.title);
-        const id = mapping?.num?.match(/\d+/)?.[0];
-        return id ? [[String(id), { video, url: mapping.slug ? `https://leetcode.com/problems/${mapping.slug}/` : null }]] : [];
+        return getLeetCodeIds(video.title).map(id => [String(id), { video, url: mapping?.slug ? `https://leetcode.com/problems/${mapping.slug}/` : null }]);
     })), []);
     const questionEventsByDay = useMemo(() => {
         const events = new Map();

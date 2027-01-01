@@ -6,6 +6,7 @@ import { db } from './firebase';
 import { initialTopics } from './data/initialData';
 import { babbarTopics } from './data/babbarData';
 import { leet160Topics } from './data/leet160Data';
+import { mergeA2ZLeetCodeQuestions } from './data/mergeA2ZLeetCodeQuestions';
 import { getQuestionIdentity, syncSolvedAcrossIdentities } from './utils/questionIdentity';
 import Navbar from './components/Navbar';
 import './components/Workspace.css';
@@ -129,7 +130,7 @@ function GlobalTargetWidget({ topics }) {
   ) : null;
 }
 
-const ALL_INITIAL_TOPICS = [...initialTopics, ...babbarTopics, ...leet160Topics];
+const ALL_INITIAL_TOPICS = [...mergeA2ZLeetCodeQuestions(initialTopics), ...babbarTopics, ...leet160Topics];
 
 function App() {
   const [topics, setTopics] = useState([]);
@@ -347,6 +348,35 @@ function App() {
     )).catch(error => console.error('Firestore shared solve update failed:', error));
   };
 
+  const handleImportSolvedQuestions = (entries = []) => {
+    const solvedByIdentity = new Map(entries.flatMap(entry => {
+      const topic = topics.find(item => item.id === entry.topicId);
+      const question = topic?.questions.find(item => String(item.id) === String(entry.questionId));
+      return question ? [[getQuestionIdentity(question, topic.id), entry.solvedAt || null]] : [];
+    }));
+    if (!solvedByIdentity.size) return;
+    const changedTopics = [];
+    const nextTopics = topics.map(topic => {
+      let changed = false;
+      const questions = topic.questions.map(question => {
+        const identity = getQuestionIdentity(question, topic.id);
+        if (question.solved || !solvedByIdentity.has(identity)) return question;
+        changed = true;
+        const importedDate = solvedByIdentity.get(identity);
+        const solvedAt = importedDate ? (typeof importedDate === 'number' ? new Date(importedDate).toISOString() : importedDate) : new Date().toISOString();
+        return { ...question, solved: true, solvedAt, firstSolvedAt: question.firstSolvedAt || solvedAt };
+      });
+      if (!changed) return topic;
+      const updatedTopic = { ...topic, questions };
+      changedTopics.push(updatedTopic);
+      return updatedTopic;
+    });
+    if (!changedTopics.length) return;
+    setTopics(nextTopics);
+    Promise.all(changedTopics.map(topic => updateDoc(doc(db, 'topics', topic.id), { questions: topic.questions })))
+      .catch(error => console.error('A2Z LeetCode progress import failed:', error));
+  };
+
   const handleAddQuestion = (topicId, question) => {
     const topic = topics.find(item => item.id === topicId);
     if (!topic || topic.questions.some(item => String(item.id) === String(question.id))) return;
@@ -444,7 +474,7 @@ function App() {
               <Route path="/settings" element={<ErrorBoundary><SettingsPage /></ErrorBoundary>} />
               <Route path="/leetcode" element={<ErrorBoundary><LeetCodeSheet topics={coreTopics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
               <Route path="/hot150" element={<ErrorBoundary><Hot150Sheet topics={topics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} onAddQuestion={handleAddQuestion} /></ErrorBoundary>} />
-              <Route path="/a2z-dsa" element={<ErrorBoundary><A2ZDsaSheet topics={coreTopics} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
+              <Route path="/a2z-dsa" element={<ErrorBoundary><A2ZDsaSheet topics={coreTopics} onToggleSolved={handleToggleSolved} onImportSolvedQuestions={handleImportSolvedQuestions} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
             </Routes>
             </Suspense>
             </NoteSuggestionsProvider>

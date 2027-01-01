@@ -171,7 +171,8 @@ export const titleToLeetCode = {
     "celebrity problem": { num: "LC 277", slug: "find-the-celebrity" },
     "shortest path in binary matrix": { num: "LC 1091", slug: "shortest-path-in-binary-matrix" },
     "shortest distance in a binary maze": { num: "LC 1091", slug: "shortest-path-in-binary-matrix" },
-    "islands": { num: "LC 200", slug: "number-of-islands" },
+    "number of islands": { num: "LC 200", slug: "number-of-islands" },
+    "number of islands ii": { num: "LC 305", slug: "number-of-islands-ii" },
     "provinces": { num: "LC 547", slug: "number-of-provinces" },
     "flood fill": { num: "LC 733", slug: "flood-fill" },
     "rotten oranges": { num: "LC 994", slug: "rotting-oranges" },
@@ -188,9 +189,21 @@ export const titleToLeetCode = {
  * or null if no mapping is found.
  */
 export function getLeetCodeNumber(title) {
-    const t = title.toLowerCase();
-    for (const [key, value] of Object.entries(titleToLeetCode)) {
-        if (t.includes(key)) return value;
-    }
-    return null;
+    const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const normalizedTitle = normalize(title);
+    if (/\bfrog jump with k distance\b/.test(normalizedTitle)) return null;
+    if (/\b(zig zag|spiral traversal) (or )?spiral traversal in binary tree\b/.test(normalizedTitle)) return null;
+    const paddedTitle = ` ${normalizedTitle} `;
+    const match = Object.entries(titleToLeetCode)
+        .map(([key, value]) => [normalize(key), value])
+        .filter(([key]) => key && paddedTitle.includes(` ${key} `))
+        // Prefer the primary problem phrase when a lecture title also mentions
+        // related techniques or follow-up problems after a separator.
+        .sort(([a], [b]) => paddedTitle.indexOf(` ${a} `) - paddedTitle.indexOf(` ${b} `) || b.length - a.length)[0];
+    return match?.[1] || null;
+}
+
+export function getLeetCodeIds(title) {
+    const mapping = getLeetCodeNumber(title);
+    return [...new Set((mapping?.num || '').match(/\d+/g) || [])];
 }

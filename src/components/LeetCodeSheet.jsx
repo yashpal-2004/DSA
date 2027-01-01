@@ -11,6 +11,7 @@ import { Target, Trophy, Search, BookOpen, ExternalLink, CheckCircle, Bookmark, 
 import { motion, AnimatePresence } from 'framer-motion';
 const Motion = motion;
 import { useNavigate } from 'react-router-dom';
+import './LeetCodeSheet.css';
 
 const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBookmark, onSaveComment }) => {
     const navigate = useNavigate();

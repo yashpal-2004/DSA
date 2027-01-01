@@ -1,0 +1,53 @@
+.sheet-extra-filters {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .45rem;
+}
+
+.sheet-extra-filters button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: .55rem .9rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 750;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease;
+}
+
+.sheet-extra-filters button:hover {
+    border-color: #a9777d;
+    background: #f6ece7;
+    color: var(--primary);
+}
+
+.sheet-extra-filters button[aria-pressed="true"] {
+    border-color: #6b2d3d;
+    background: #6b2d3d;
+    color: #fff8ef;
+    box-shadow: 0 3px 9px rgba(69, 25, 40, .15);
+}
+
+.sheet-extra-filters button:focus-visible {
+    outline: 2px solid #a9777d;
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+    .sheet-extra-filters {
+        width: 100%;
+    }
+
+    .sheet-extra-filters button {
+        flex: 1 1 auto;
+    }
+}

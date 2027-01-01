@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { videosData } from '../data/a2zData';
 import { useLocation } from 'react-router-dom';
-import { getLeetCodeNumber } from '../data/a2zLeetcodeMap';
+import { getLeetCodeIds, getLeetCodeNumber } from '../data/a2zLeetcodeMap';
 import { TOPIC_TIERS } from '../data/topicTiers';
 import { SEVENTY_FIVE_DAY_SECTIONS } from '../data/seventyFiveDaySheet';
 import { getUniqueQuestions } from '../utils/questionIdentity';
@@ -137,8 +137,9 @@ function findMainSheetQuestionForVideo(topics, item, video) {
 
 function isVideoLeetCodeSolved(topics, solvedMap, video) {
     if (!video.leetcode) return false;
-    const mainQuestion = findMainSheetQuestionForVideo(topics, { title: video.title }, video);
-    return mainQuestion ? Boolean(mainQuestion.solved) : storedLcIsSolved(solvedMap[video.id]);
+    const ids = getLeetCodeIds(video.title);
+    const questions = getUniqueQuestions(topics).filter(question => ids.includes(String(question.id)));
+    return questions.length ? questions.every(question => Boolean(question.solved)) : storedLcIsSolved(solvedMap[video.id]);
 }
 
 // Achievement badges definitions
@@ -214,7 +215,7 @@ let cachedSubmissionsList = null;
 let cachedAnnotations = null;
 
 // ---- A2Z DSA Tracker Page ----
-const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComment }) => {
+const A2ZDsaSheet = ({ topics = [], onToggleSolved, onImportSolvedQuestions, onToggleBookmark, onSaveComment }) => {
     const location = useLocation();
     const [completedMap, setCompletedMap] = useState(cachedCompletedMap || {});
     const [lcSolvedMap, setLcSolvedMap] = useState(cachedLcSolvedMap || {});
@@ -233,6 +234,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
     const [note75Text, setNote75Text] = useState('');
     const [noteText, setNoteText] = useState('');
     const [annotationError, setAnnotationError] = useState('');
+    const lcProgressMigrationDone = useRef(false);
     const annotationRef = useMemo(() => doc(a2zDb, 'users', userId, 'preferences', 'videoNotes'), []);
     const updateAnnotation = (id, patch) => {
         const item = { ...annotations[id], ...patch };
@@ -370,6 +372,42 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
         fetchProgress();
     }, []);
 
+    // Import previously tracked A2Z LeetCode completions into the main sheet
+    // once every mapped LC ID has a canonical main-sheet question.
+    useEffect(() => {
+        if (loading || !topics.length || lcProgressMigrationDone.current) return;
+        const questionsById = new Map(getUniqueQuestions(topics).map(question => [String(question.id), question]));
+        const legacySolvedById = new Map();
+        processedVideos.forEach(video => {
+            if (!storedLcIsSolved(lcSolvedMap[video.id])) return;
+            const saved = lcSolvedMap[video.id];
+            const date = typeof saved === 'object' ? saved.firstSolvedAt || saved.solvedAt || null : null;
+            getLeetCodeIds(video.title).forEach(id => {
+                if (questionsById.has(String(id)) && !legacySolvedById.has(String(id))) legacySolvedById.set(String(id), date);
+            });
+        });
+        const imports = [...legacySolvedById].flatMap(([id, solvedAt]) => {
+            const question = questionsById.get(id);
+            return question && !question.solved ? [{ topicId: question.topicId, questionId: question.id, solvedAt }] : [];
+        });
+        if (imports.length) onImportSolvedQuestions?.(imports);
+
+        const nextLcSolved = { ...lcSolvedMap };
+        let removedLegacyEntries = false;
+        processedVideos.forEach(video => {
+            const ids = getLeetCodeIds(video.title);
+            if (ids.length && ids.every(id => questionsById.has(String(id))) && Object.hasOwn(nextLcSolved, video.id)) {
+                delete nextLcSolved[video.id];
+                removedLegacyEntries = true;
+            }
+        });
+        if (removedLegacyEntries) {
+            setLcSolvedMap(nextLcSolved);
+            saveProgress(completedMap, nextLcSolved, submissionsList);
+        }
+        lcProgressMigrationDone.current = true;
+    }, [loading, topics, lcSolvedMap, completedMap, submissionsList, onImportSolvedQuestions]);
+
     // Helper to persist changes
     const saveProgress = async (newCompleted, newLc, newSubmissions) => {
         cachedCompletedMap = newCompleted;
@@ -415,9 +453,11 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
     // Toggles solved state for a LeetCode problem
     const handleToggleLcSolved = (videoId) => {
         const video = processedVideos.find(item => item.id === videoId);
-        const mainQuestion = video && findMainSheetQuestionForVideo(topics, { title: video.title }, video);
-        if (mainQuestion && onToggleSolved) {
-            onToggleSolved(mainQuestion.topicId, mainQuestion.id);
+        const mainQuestions = video ? getUniqueQuestions(topics).filter(question => getLeetCodeIds(video.title).includes(String(question.id))) : [];
+        if (mainQuestions.length && onToggleSolved) {
+            const markSolved = !mainQuestions.every(question => question.solved);
+            mainQuestions.filter(question => Boolean(question.solved) !== markSolved)
+                .forEach(question => onToggleSolved(question.topicId, question.id));
             return;
         }
         const nextLc = { ...lcSolvedMap };
@@ -450,18 +490,29 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
     const completedVideosCount = Object.keys(completedMap).length;
     const remainingVideosCount = totalVideos - completedVideosCount;
 
-    const { totalDuration, completedDuration, totalLcCount, solvedLcCount } = useMemo(() => {
-        let totalDuration = 0, completedDuration = 0, totalLcCount = 0, solvedLcCount = 0;
+    const { totalDuration, completedDuration } = useMemo(() => {
+        let totalDuration = 0, completedDuration = 0;
         for (const video of processedVideos) {
             totalDuration += video.duration || 0;
             if (completedMap[video.id]) completedDuration += video.duration || 0;
-            if (video.leetcode) {
-                totalLcCount++;
-                if (isVideoLeetCodeSolved(topics, lcSolvedMap, video)) solvedLcCount++;
-            }
         }
-        return { totalDuration, completedDuration, totalLcCount, solvedLcCount };
-    }, [completedMap, lcSolvedMap, topics]);
+        return { totalDuration, completedDuration };
+    }, [completedMap]);
+    const { totalLcCount, solvedLcCount } = useMemo(() => {
+        const videosById = new Map();
+        processedVideos.forEach(video => getLeetCodeIds(video.title).forEach(id => {
+            const matches = videosById.get(String(id)) || [];
+            matches.push(video);
+            videosById.set(String(id), matches);
+        }));
+        const mainQuestionsById = new Map(getUniqueQuestions(topics).map(question => [String(question.id), question]));
+        let solved = 0;
+        videosById.forEach((videos, id) => {
+            const mainQuestion = mainQuestionsById.get(id);
+            if (mainQuestion ? mainQuestion.solved : videos.some(video => storedLcIsSolved(lcSolvedMap[video.id]))) solved++;
+        });
+        return { totalLcCount: videosById.size, solvedLcCount: solved };
+    }, [lcSolvedMap, topics]);
     const remainingDuration = totalDuration - completedDuration;
     const remainingLcCount = totalLcCount - solvedLcCount;
 
@@ -488,6 +539,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
     // Categorized video summary counts
     const topicProgress = useMemo(() => {
         const topicMap = new Map();
+        const mainQuestionsById = new Map(getUniqueQuestions(topics).map(question => [String(question.id), question]));
         processedVideos.forEach(video => {
             const topic = topicMap.get(video.category) || { name: video.category, total: 0, completed: 0, watchedTime: 0, remainingTime: 0, lcQuestions: new Map() };
             topic.total += 1;
@@ -497,10 +549,11 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
             } else {
                 topic.remainingTime += video.duration || 0;
             }
-            if (video.leetcode) {
-                const key = String(video.leetcode.num);
-                topic.lcQuestions.set(key, isVideoLeetCodeSolved(topics, lcSolvedMap, video) || !!topic.lcQuestions.get(key));
-            }
+            getLeetCodeIds(video.title).forEach(key => {
+                const mainQuestion = mainQuestionsById.get(String(key));
+                const solved = mainQuestion ? Boolean(mainQuestion.solved) : storedLcIsSolved(lcSolvedMap[video.id]);
+                topic.lcQuestions.set(String(key), solved || !!topic.lcQuestions.get(String(key)));
+            });
             topicMap.set(video.category, topic);
         });
         return [...topicMap.values()];
@@ -636,7 +689,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
                             <div><strong>{formatDurationSummary(remainingDuration)}</strong><span>Left</span></div>
                         </div>
                         <div className="a2z-banner-stat-group">
-                            <h2>Mapped LeetCode</h2>
+                            <h2>Unique LeetCode questions</h2>
                             <div><strong>{totalLcCount}</strong><span>Total</span></div>
                             <div><strong>{solvedLcCount}</strong><span>Solved</span></div>
                             <div><strong>{remainingLcCount}</strong><span>Left</span></div>
@@ -827,7 +880,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
                                     <span><small>Time left</small><b>{formatDurationSummary(topic.remainingTime)}</b></span>
                                 </span>
                                 <span className="a2z-topic-lc">
-                                    <strong>Mapped LeetCode</strong>
+                                    <strong>Unique LeetCode questions</strong>
                                     <span className="a2z-lc-counts"><span><b>{lcDone}</b> done</span><span><b>{lcTotal - lcDone}</b> left</span><span><b>{lcTotal}</b> total</span></span>
                                 </span>
                             </article>;
