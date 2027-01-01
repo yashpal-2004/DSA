@@ -342,94 +342,49 @@ function App() {
   };
 
   const handleAddQuestion = (topicId, question) => {
-    let updatedQuestions = null;
+    const topic = topics.find(item => item.id === topicId);
+    if (!topic || topic.questions.some(item => String(item.id) === String(question.id))) return;
 
-    const updater = (prevTopics) => {
-      return prevTopics.map(topic => {
-        if (topic.id === topicId) {
-          const exists = topic.questions.some(q => String(q.id) === String(question.id));
-          if (exists) return topic;
-
-          const newQuestion = {
-            id: String(question.id),
-            title: question.title,
-            difficulty: question.difficulty || 'Easy',
-            leetcodeLink: question.leetcodeLink || `https://leetcode.com/problems/${question.title.toLowerCase().replace(/ /g, '-')}/`,
-            solved: true,
-            solvedAt: question.solvedAt || new Date().toISOString(),
-            firstSolvedAt: question.firstSolvedAt || question.solvedAt || new Date().toISOString(),
-            comment: "",
-            bookmarked: false
-          };
-
-          const newQ = [...topic.questions, newQuestion];
-          updatedQuestions = newQ;
-          return { ...topic, questions: newQ };
-        }
-        return topic;
-      });
+    const firstSolvedAt = question.firstSolvedAt || question.solvedAt || new Date().toISOString();
+    const newQuestion = {
+      id: String(question.id),
+      title: question.title,
+      difficulty: question.difficulty || 'Easy',
+      leetcodeLink: question.leetcodeLink || `https://leetcode.com/problems/${question.title.toLowerCase().replace(/ /g, '-')}/`,
+      solved: true,
+      solvedAt: question.solvedAt || firstSolvedAt,
+      firstSolvedAt,
+      comment: "",
+      bookmarked: false
     };
-
-    setTopics(updater);
-
-    setTimeout(() => {
-      if (updatedQuestions) {
-        updateDoc(doc(db, 'topics', topicId), { questions: updatedQuestions })
-          .catch(e => console.error('Firestore update failed:', e));
-      }
-    }, 0);
+    const updatedQuestions = [...topic.questions, newQuestion];
+    setTopics(topics.map(item => item.id === topicId ? { ...item, questions: updatedQuestions } : item));
+    updateDoc(doc(db, 'topics', topicId), { questions: updatedQuestions })
+      .catch(e => console.error('Firestore update failed:', e));
   };
 
   const handleSaveComment = (topicId, questionId, comment) => {
-    let updatedQuestions = null;
-
-    const updater = (prevTopics) => {
-      return prevTopics.map(topic => {
-        if (topic.id === topicId) {
-          const newQ = topic.questions.map(q =>
-            q.id === questionId ? { ...q, comment } : q
-          );
-          updatedQuestions = newQ;
-          return { ...topic, questions: newQ };
-        }
-        return topic;
-      });
-    };
-
-    setTopics(updater);
-
-    setTimeout(() => {
-      if (updatedQuestions) {
-        updateDoc(doc(db, 'topics', topicId), { questions: updatedQuestions })
-          .catch(e => console.error('Firestore update failed:', e));
-      }
-    }, 0);
+    const topic = topics.find(item => item.id === topicId);
+    if (!topic) return;
+    const updatedQuestions = topic.questions.map(question =>
+      String(question.id) === String(questionId) ? { ...question, comment } : question
+    );
+    setTopics(topics.map(item => item.id === topicId ? { ...item, questions: updatedQuestions } : item));
+    updateDoc(doc(db, 'topics', topicId), { questions: updatedQuestions })
+      .catch(e => console.error('Firestore update failed:', e));
   };
 
   const handleToggleBookmark = (topicId, questionId) => {
-    let updatedQuestions = null;
-
-    const updater = (prevTopics) => {
-      return prevTopics.map(topic => {
-        if (topic.id === topicId) {
-          const newQ = topic.questions.map(q =>
-            q.id === questionId ? { ...q, bookmarked: !q.bookmarked } : q
-          );
-          updatedQuestions = newQ;
-          return { ...topic, questions: newQ };
-        }
-        return topic;
-      });
-    };
-
-    setTopics(updater);
-
-    setTimeout(() => {
-      if (updatedQuestions) {
-        updateDoc(doc(db, 'topics', topicId), { questions: updatedQuestions })
-          .catch(e => console.error('Firestore update failed:', e));
-      }
-    }, 0);
+    const topic = topics.find(item => item.id === topicId);
+    if (!topic) return;
+    const updatedQuestions = topic.questions.map(question =>
+      String(question.id) === String(questionId)
+        ? { ...question, bookmarked: !question.bookmarked }
+        : question
+    );
+    setTopics(topics.map(item => item.id === topicId ? { ...item, questions: updatedQuestions } : item));
+    updateDoc(doc(db, 'topics', topicId), { questions: updatedQuestions })
+      .catch(e => console.error('Firestore update failed:', e));
   };
 
   if (loading) {

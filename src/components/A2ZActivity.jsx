@@ -5,10 +5,10 @@ import './ActivityTracker.css';
 
 const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-export default function A2ZActivity({ submissions }) {
+export default function A2ZActivity({ submissions, initialYear }) {
     const today = new Date();
     const studyToday = new Date(getStudyDateKey(today) + 'T12:00:00');
-    const [year, setYear] = useState(studyToday.getFullYear());
+    const [year, setYear] = useState(() => Number.isInteger(initialYear) && initialYear >= 1970 && initialYear <= 2200 ? initialYear : studyToday.getFullYear());
     const records = useMemo(() => {
         const seen = new Set();
         return submissions

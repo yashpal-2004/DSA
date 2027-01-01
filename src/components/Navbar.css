@@ -104,7 +104,10 @@
     font-size: 0.74rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    text-decoration: none;
+    transition: background .16s ease, border-color .16s ease, transform .16s ease;
 }
+.navbar-streak:hover, .navbar-streak:focus-visible { color: #ffe0ae; background: rgba(255, 244, 230, .16); border-color: rgba(255, 226, 180, .75); transform: translateY(-1px); outline: none; }
 .navbar-streak strong { color: #fff4e6; font-weight: 850; }
 .navbar-streak-kind {
     color: #e8d4c5;

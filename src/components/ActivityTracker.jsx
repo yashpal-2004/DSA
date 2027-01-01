@@ -47,7 +47,10 @@ function countLevels(questions) {
 
 const ActivityTracker = ({ topics }) => {
     const currentYear = Number(getLogicalDateStr(new Date()).slice(0, 4));
-    const [selectedYear, setSelectedYear] = useState(currentYear);
+    const [selectedYear, setSelectedYear] = useState(() => {
+        const requestedYear = Number(new URLSearchParams(window.location.search).get('year'));
+        return Number.isInteger(requestedYear) && requestedYear >= 1970 && requestedYear <= 2200 ? requestedYear : currentYear;
+    });
     const [a2zSubmissions, setA2zSubmissions] = useState([]);
     useEffect(() => onSnapshot(doc(activityDb, 'users', 'shared_global_user'), snapshot => {
         setA2zSubmissions(snapshot.exists() ? snapshot.data().submissions || [] : []);

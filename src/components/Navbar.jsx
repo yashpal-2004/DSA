@@ -126,12 +126,12 @@ function NavbarStreaks({ topics }) {
     const videoStreak = getCurrentStreak(videoDates, now);
 
     return <div className="navbar-streaks" aria-label="Study streaks">
-        <span className="navbar-streak" title={`Main question streak: ${questionStreak} ${questionStreak === 1 ? 'day' : 'days'}`} aria-label={`Main question streak: ${questionStreak} ${questionStreak === 1 ? 'day' : 'days'}`}>
+        <Link to={`/activity?year=${getStudyDateKey(now).slice(0, 4)}`} className="navbar-streak" title={`Open question activity heatmap · ${questionStreak} ${questionStreak === 1 ? 'day' : 'days'}`} aria-label={`Open question activity heatmap. Question streak: ${questionStreak} ${questionStreak === 1 ? 'day' : 'days'}`}>
             <span className="navbar-streak-kind">Q</span><Flame size={15} fill="currentColor" aria-hidden="true" /><strong>{questionStreak}</strong>
-        </span>
-        <span className="navbar-streak" title={`A2Z video streak: ${videoStreak} ${videoStreak === 1 ? 'day' : 'days'}`} aria-label={`A2Z video streak: ${videoStreak} ${videoStreak === 1 ? 'day' : 'days'}`}>
+        </Link>
+        <Link to={`/a2z-dsa?view=heatmap&year=${getStudyDateKey(now).slice(0, 4)}`} className="navbar-streak" title={`Open A2Z video activity heatmap · ${videoStreak} ${videoStreak === 1 ? 'day' : 'days'}`} aria-label={`Open A2Z video activity heatmap. Video streak: ${videoStreak} ${videoStreak === 1 ? 'day' : 'days'}`}>
             <span className="navbar-streak-kind">V</span><Flame size={15} fill="currentColor" aria-hidden="true" /><strong>{videoStreak}</strong>
-        </span>
+        </Link>
     </div>;
 }
 

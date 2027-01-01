@@ -18,6 +18,7 @@ import {
     ArrowRight, Bookmark, MessageCircle, Clock, Zap, Cpu, Crown, Footprints, Medal, CalendarCheck, CircleGauge, Mountain, CircuitBoard, Gem, ListChecks, Network, Eye, EyeOff
 } from 'lucide-react';
 import { videosData } from '../data/a2zData';
+import { useLocation } from 'react-router-dom';
 import { getLeetCodeNumber } from '../data/a2zLeetcodeMap';
 import { TOPIC_TIERS } from '../data/topicTiers';
 import { SEVENTY_FIVE_DAY_SECTIONS } from '../data/seventyFiveDaySheet';
@@ -214,12 +215,13 @@ let cachedAnnotations = null;
 
 // ---- A2Z DSA Tracker Page ----
 const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComment }) => {
+    const location = useLocation();
     const [completedMap, setCompletedMap] = useState(cachedCompletedMap || {});
     const [lcSolvedMap, setLcSolvedMap] = useState(cachedLcSolvedMap || {});
     const [submissionsList, setSubmissionsList] = useState(cachedSubmissionsList || []);
     const [loading, setLoading] = useState(!cachedCompletedMap);
     
-    const [activeTab, setActiveTab] = useState('dashboard');
+    const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get('view') === 'heatmap' ? 'heatmap' : 'dashboard');
     const [expanded75Sections, setExpanded75Sections] = useState(() => [SEVENTY_FIVE_DAY_SECTIONS[0]?.title].filter(Boolean));
     const [hideNonLeetCode75, setHideNonLeetCode75] = useState(() => {
         try { return localStorage.getItem('a2z-75day-hide-non-leetcode-v1') === 'true'; }
@@ -1268,7 +1270,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
                 </div>
             )}
 
-            {activeTab === 'heatmap' && <A2ZActivity submissions={submissionsList} />}
+            {activeTab === 'heatmap' && <A2ZActivity submissions={submissionsList} initialYear={Number(new URLSearchParams(location.search).get('year')) || undefined} />}
             {annotationError && <p role="alert">{annotationError}</p>}
             {editingNote && createPortal(
                 <div className="a2z-note-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setEditingNote(null); }}>
