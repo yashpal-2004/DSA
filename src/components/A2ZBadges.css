@@ -177,17 +177,19 @@
 .a2z-dashboard-tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
 .a2z-tab-count { padding: .12rem .38rem; border-radius: 99px; background: #f1e4df; color: var(--primary); font-size: .68rem; }
 .a2z-75day-sheet { display: grid; gap: 1rem; }
-.a2z-75day-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 1.25rem; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); }
-.a2z-75day-progress { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin: .65rem 0 .85rem; }
-.a2z-75day-progress article { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .35rem .7rem; padding: .65rem .8rem; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--bg-card) 74%, transparent); }
-.a2z-75day-progress article > strong { color: var(--text-main); font-size: .76rem; }
+.a2z-75day-overview { margin-bottom: .85rem; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); }
+.a2z-75day-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 1.25rem; }
+.a2z-75day-progress { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--bg-card) 74%, transparent); }
+.a2z-75day-progress-group { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .35rem .7rem; min-width: 0; padding: .65rem .8rem; }
+.a2z-75day-progress-group + .a2z-75day-progress-group { border-left: 1px solid var(--border); }
+.a2z-75day-progress-group > strong { color: var(--text-main); font-size: .76rem; }
 .a2z-75day-progress-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .a2z-75day-progress-chips > span { display: inline-flex; align-items: center; gap: .25rem; padding: .24rem .45rem; border: 1px solid; border-radius: 999px; font-size: .66rem; font-weight: 700; white-space: nowrap; }
 .a2z-75day-progress-chips > span b { font-size: .76rem; }
 .a2z-75day-progress-chips .is-done { border-color: #b9d9c0; background: #e9f4eb; color: #287456; }
 .a2z-75day-progress-chips .is-left { border-color: #ecd8ad; background: #fff3d9; color: #94610f; }
-.a2z-75day-progress article > small { grid-column: 1 / -1; color: var(--text-muted); font-size: .65rem; }
-@media (max-width: 600px) { .a2z-75day-progress { grid-template-columns: 1fr; } }
+.a2z-75day-progress-group > small { grid-column: 1 / -1; color: var(--text-muted); font-size: .65rem; }
+@media (max-width: 600px) { .a2z-75day-progress { grid-template-columns: 1fr; }.a2z-75day-progress-group + .a2z-75day-progress-group { border-left: 0; border-top: 1px solid var(--border); } }
 .a2z-75day-heading h2 { margin: .1rem 0 .2rem; color: var(--text-main); font-size: 1.35rem; }
 .a2z-75day-heading p { margin: 0; color: var(--text-muted); font-size: .85rem; }
 .a2z-75day-kicker { color: var(--primary); font-size: .65rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }

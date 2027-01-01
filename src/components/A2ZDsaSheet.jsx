@@ -749,23 +749,29 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onImportSolvedQuestions, onT
             </div>
 
             {activeTab === '75days' && <section className="a2z-75day-sheet">
-                <div className="a2z-75day-heading">
-                    <div>
-                        <span className="a2z-75day-kicker">Curated challenge</span>
-                        <h2>75 Days of DSA</h2>
-                        <p>Questions from the list that match a lesson in the A2Z course.</p>
+                <div className="a2z-75day-overview">
+                    <div className="a2z-75day-heading">
+                        <div>
+                            <span className="a2z-75day-kicker">Curated challenge</span>
+                            <h2>75 Days of DSA</h2>
+                            <p>Questions from the list that match a lesson in the A2Z course.</p>
+                        </div>
+                        <div className="a2z-75day-count"><strong>{visible75DayCount}</strong><span>{hideNonLeetCode75 ? 'LeetCode matches' : 'matched in A2Z'}</span><small>{hideNonLeetCode75 ? `of ${seventyFiveMatchedCount} A2Z matches` : 'of 75 questions'}</small></div>
                     </div>
-                    <div className="a2z-75day-count"><strong>{visible75DayCount}</strong><span>{hideNonLeetCode75 ? 'LeetCode matches' : 'matched in A2Z'}</span><small>{hideNonLeetCode75 ? `of ${seventyFiveMatchedCount} A2Z matches` : 'of 75 questions'}</small></div>
-                </div>
-                <div className="a2z-75day-progress" aria-label="75 Days of DSA progress">
-                    <article><strong>Questions</strong><div className="a2z-75day-progress-chips">
-                        <span className="is-done"><CheckCircle size={13} />Done <b>{seventyFiveProgress.questionsDone}</b></span>
-                        <span className="is-left"><Target size={13} />Left <b>{seventyFiveProgress.questionsTotal - seventyFiveProgress.questionsDone}</b></span>
-                    </div><small>{seventyFiveProgress.questionsTotal} total</small></article>
-                    <article><strong>Videos</strong><div className="a2z-75day-progress-chips">
-                        <span className="is-done"><CheckCircle size={13} />Done <b>{seventyFiveProgress.videosDone}</b></span>
-                        <span className="is-left"><Play size={12} />Left <b>{seventyFiveProgress.videosTotal - seventyFiveProgress.videosDone}</b></span>
-                    </div><small>{seventyFiveProgress.videosTotal} total</small></article>
+                    <div className="a2z-75day-progress" aria-label="75 Days of DSA progress">
+                        <section className="a2z-75day-progress-group" aria-label="Question progress">
+                            <strong>Questions</strong><div className="a2z-75day-progress-chips">
+                                <span className="is-done"><CheckCircle size={13} />Done <b>{seventyFiveProgress.questionsDone}</b></span>
+                                <span className="is-left"><Target size={13} />Left <b>{seventyFiveProgress.questionsTotal - seventyFiveProgress.questionsDone}</b></span>
+                            </div><small>{seventyFiveProgress.questionsTotal} total</small>
+                        </section>
+                        <section className="a2z-75day-progress-group" aria-label="Video progress">
+                            <strong>Videos</strong><div className="a2z-75day-progress-chips">
+                                <span className="is-done"><CheckCircle size={13} />Done <b>{seventyFiveProgress.videosDone}</b></span>
+                                <span className="is-left"><Play size={12} />Left <b>{seventyFiveProgress.videosTotal - seventyFiveProgress.videosDone}</b></span>
+                            </div><small>{seventyFiveProgress.videosTotal} total</small>
+                        </section>
+                    </div>
                 </div>
                 <div className="a2z-75day-controls">
                     <div className="a2z-75day-control-summary">
