@@ -27,17 +27,44 @@ import { NoteSuggestionsProvider } from './components/NoteSuggestions';
 import './components/Interface.css';
 import './components/CardGlass.css';
 
-const GFGSheet = lazy(() => import('./components/GFGSheet'));
-const TopicDetail = lazy(() => import('./components/TopicDetail'));
-const BookmarkPage = lazy(() => import('./components/BookmarkPage'));
-const Roadmap = lazy(() => import('./components/Roadmap'));
-const ActivityTracker = lazy(() => import('./components/ActivityTracker'));
-const LeetCodeSheet = lazy(() => import('./components/LeetCodeSheet'));
-const Hot150Sheet = lazy(() => import('./components/Hot150Sheet'));
-const StudyPlan = lazy(() => import('./components/StudyPlan'));
-const WeeklyReview = lazy(() => import('./components/WeeklyReview'));
-const SettingsPage = lazy(() => import('./components/SettingsPage'));
-const A2ZDsaSheet = lazy(() => import('./components/A2ZDsaSheet'));
+const GFGSheet = lazyPage(() => import('./components/GFGSheet'));
+const TopicDetail = lazyPage(() => import('./components/TopicDetail'));
+const BookmarkPage = lazyPage(() => import('./components/BookmarkPage'));
+const Roadmap = lazyPage(() => import('./components/Roadmap'));
+const ActivityTracker = lazyPage(() => import('./components/ActivityTracker'));
+const LeetCodeSheet = lazyPage(() => import('./components/LeetCodeSheet'));
+const Hot150Sheet = lazyPage(() => import('./components/Hot150Sheet'));
+const StudyPlan = lazyPage(() => import('./components/StudyPlan'));
+const WeeklyReview = lazyPage(() => import('./components/WeeklyReview'));
+const SettingsPage = lazyPage(() => import('./components/SettingsPage'));
+const A2ZDsaSheet = lazyPage(() => import('./components/A2ZDsaSheet'));
+
+// Deploys replace Vite's hashed chunks. A tab left open across a deploy can
+// still hold an older chunk URL; retry the document once with a fresh URL.
+function lazyPage(importPage) {
+  return lazy(() => importPage().then(module => {
+    try {
+      sessionStorage.removeItem('algoatlas-chunk-recovery');
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('__asset_recovery')) {
+        url.searchParams.delete('__asset_recovery');
+        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch { /* Storage can be disabled; the page can still load normally. */ }
+    return module;
+  }).catch(error => {
+    try {
+      if (!sessionStorage.getItem('algoatlas-chunk-recovery')) {
+        sessionStorage.setItem('algoatlas-chunk-recovery', '1');
+        const url = new URL(window.location.href);
+        url.searchParams.set('__asset_recovery', String(Date.now()));
+        window.location.replace(url.toString());
+        return new Promise(() => {});
+      }
+    } catch { /* Surface the normal error boundary when storage is unavailable. */ }
+    throw error;
+  }));
+}
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
