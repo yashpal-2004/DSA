@@ -1032,6 +1032,11 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
                                         const isCompleted = !!completedMap[video.id];
                                         const isLcSolved = isVideoLeetCodeSolved(topics, lcSolvedMap, video);
                                         const completionTime = completedMap[video.id];
+                                        const mainQuestion = findMainSheetQuestionForVideo(topics, { title: video.title }, video);
+                                        const leetcodeUrl = mainQuestion?.leetcodeLink || (video.leetcode?.slug
+                                            ? `https://leetcode.com/problems/${video.leetcode.slug}/`
+                                            : null);
+                                        const leetcodeNumber = video.leetcode?.num?.match(/\d+/)?.[0] || mainQuestion?.id;
                                         
                                         return (
                                             <article key={video.id} className={'glass-card a2z-video-card' + (isCompleted ? ' is-completed' : '')}>
@@ -1050,15 +1055,22 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
                                                 </div>
                                                 <h4 className="a2z-video-title" onClick={() => setActiveVideo(video)}>{video.title}</h4>
                                                 <div className="a2z-video-source">{video.category}</div>
+                                                {isCompleted && completionTime && <div className="a2z-completed-date">
+                                                    <Calendar size={12} />
+                                                    <span>Completed on</span>
+                                                    <time>{new Date(completionTime).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</time>
+                                                </div>}
                                                 <div className="a2z-reference-actions">
-                                                    <button type="button" title="Edit video note" onClick={() => { setEditingNote(video); setNoteText(annotations[video.id]?.note || ''); }}><MessageCircle size={14} /> Notes</button>
-                                                    <button type="button" aria-pressed={!!annotations[video.id]?.bookmarked} title="Save video" onClick={() => updateAnnotation(video.id, { bookmarked: !annotations[video.id]?.bookmarked })}><Bookmark size={14} /> Save</button>
-                                                    <button type="button" aria-pressed={!!annotations[video.id]?.later} title="Do later" onClick={() => updateAnnotation(video.id, { later: !annotations[video.id]?.later })}><Clock size={14} /> Later</button>
-                                                    {isCompleted && completionTime && <span className="a2z-completed-inline">
-                                                        Done {new Date(completionTime).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-                                                    </span>}
-                                                    {video.leetcode && <button type="button" className="a2z-reference-lc" title={'Mark LeetCode ' + video.leetcode.num + ' solved'} onClick={() => handleToggleLcSolved(video.id)}>{isLcSolved ? <Check size={14} /> : 'LC'}</button>}
-                                                    <a className="a2z-reference-open" href={'https://www.youtube.com/watch?v=' + video.id} target="_blank" rel="noopener noreferrer" title="Open on YouTube" aria-label="Open on YouTube"><ExternalLink size={14} /></a>
+                                                    <div className="a2z-reference-tools">
+                                                        <button type="button" aria-label="Edit video note" title="Notes" onClick={() => { setEditingNote(video); setNoteText(annotations[video.id]?.note || ''); }}><MessageCircle size={15} /></button>
+                                                        <button type="button" aria-label={annotations[video.id]?.bookmarked ? 'Remove saved video' : 'Save video'} aria-pressed={!!annotations[video.id]?.bookmarked} title={annotations[video.id]?.bookmarked ? 'Saved' : 'Save'} onClick={() => updateAnnotation(video.id, { bookmarked: !annotations[video.id]?.bookmarked })}><Bookmark size={15} fill={annotations[video.id]?.bookmarked ? 'currentColor' : 'none'} /></button>
+                                                        <button type="button" aria-label={annotations[video.id]?.later ? 'Remove from watch later' : 'Watch later'} aria-pressed={!!annotations[video.id]?.later} title={annotations[video.id]?.later ? 'In watch later' : 'Later'} onClick={() => updateAnnotation(video.id, { later: !annotations[video.id]?.later })}><Clock size={15} /></button>
+                                                    </div>
+                                                    <div className="a2z-reference-links">
+                                                        {leetcodeUrl && leetcodeNumber && <a className="a2z-reference-question-link" href={leetcodeUrl} target="_blank" rel="noopener noreferrer" title={`Open LeetCode question ${leetcodeNumber}`}><ExternalLink size={13} /> LC {leetcodeNumber}</a>}
+                                                        {video.leetcode && <button type="button" className="a2z-reference-lc" aria-pressed={isLcSolved} aria-label={isLcSolved ? `Mark LeetCode ${leetcodeNumber} unsolved` : `Mark LeetCode ${leetcodeNumber} solved`} title={isLcSolved ? `LeetCode ${leetcodeNumber} solved` : `Mark LeetCode ${leetcodeNumber} solved`} onClick={() => handleToggleLcSolved(video.id)}>{isLcSolved ? <Check size={14} strokeWidth={3} /> : 'LC'}</button>}
+                                                        <a className="a2z-reference-open" href={'https://www.youtube.com/watch?v=' + video.id} target="_blank" rel="noopener noreferrer" title="Open on YouTube" aria-label="Open on YouTube"><ExternalLink size={14} /></a>
+                                                    </div>
                                                 </div>
                                                 {annotations[video.id]?.note && <NotePreview text={annotations[video.id].note} />}
                                             </article>
@@ -1073,7 +1085,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
                 </div>
             )}
 
-            {activeTab === 'heatmap' && <A2ZActivity submissions={submissionsList} initialYear={Number(new URLSearchParams(location.search).get('year')) || undefined} />}
+            {activeTab === 'heatmap' && <A2ZActivity submissions={submissionsList} lcSolvedMap={lcSolvedMap} topics={topics} initialYear={Number(new URLSearchParams(location.search).get('year')) || undefined} />}
             {annotationError && <p role="alert">{annotationError}</p>}
             {editingNote && createPortal(
                 <div className="a2z-note-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setEditingNote(null); }}>
