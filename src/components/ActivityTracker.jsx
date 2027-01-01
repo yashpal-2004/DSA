@@ -10,7 +10,7 @@ import { Calendar, CheckCircle2, Flame, History, Award, Info, Hash, ChevronRight
 import {
     PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip
 } from 'recharts';
-import { useQuestionHistory } from './QuestionHistoryContext';
+import { useQuestionHistory } from '../utils/questionHistoryContext';
 
 
 const levels = ['Easy', 'Medium', 'Hard'];

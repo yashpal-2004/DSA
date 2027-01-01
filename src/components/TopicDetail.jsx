@@ -3,12 +3,12 @@ import { isA2ZMatch } from '../utils/a2zMatch';
 import A2ZVideoButton from './A2ZVideoButton';
 import LaterButton from './LaterButton';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { Search, ChevronLeft, ExternalLink, CheckCircle, Bookmark, Filter, MessageSquare, MessageCircle, X, Send, CalendarCheck2, ArrowUpDown } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { getQuestionIdentity } from '../utils/questionIdentity';
-import { useQuestionHistory } from './QuestionHistoryContext';
+import { useQuestionHistory } from '../utils/questionHistoryContext';
 const Motion = motion;
 import './TopicDetail.css';
 
@@ -18,7 +18,6 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
     const topic = topics.find(t => t.id === id);
     const { questionHistory } = useQuestionHistory();
     const solveDateByIdentity = useMemo(() => new Map(questionHistory.map(event => [event.identity, event.date])), [questionHistory]);
-    const getSolveDate = question => solveDateByIdentity.get(getQuestionIdentity(question, id)) || question.firstSolvedAt || question.solvedAt || '';
 
     const [searchTerm, setSearchTerm] = useState(() => searchParams.get('q') || '');
     const [searchMode, setSearchMode] = useState(() => searchParams.get('m') === 'title' ? 'title' : 'id');
@@ -44,6 +43,10 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
         onSaveComment(topic.id, activeCommentQuestion.id, commentText);
         setActiveCommentQuestion(null);
     };
+
+    const getSolveDate = useCallback(question =>
+        solveDateByIdentity.get(getQuestionIdentity(question, id)) || question.firstSolvedAt || question.solvedAt || '',
+    [solveDateByIdentity, id]);
 
     const filteredQuestions = useMemo(() => {
         if (!topic) return [];
@@ -79,7 +82,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
             default: break;
         }
         return sorted;
-    }, [topic, searchTerm, searchMode, difficultyFilter, statusFilter, sortOrder, a2zOnly, solveDateByIdentity]);
+    }, [topic, searchTerm, searchMode, difficultyFilter, statusFilter, sortOrder, a2zOnly, getSolveDate]);
 
     useEffect(() => {
         const queryTerm = searchParams.get('q');

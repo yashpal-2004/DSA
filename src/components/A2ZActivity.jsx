@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Code2, ExternalLink, PlayCircle } from 'lucide-react';
 import { videosData } from '../data/a2zData';
 import { getLeetCodeIds, getLeetCodeNumber } from '../data/a2zLeetcodeMap';
-import { useQuestionHistory } from './QuestionHistoryContext';
+import { useQuestionHistory } from '../utils/questionHistoryContext';
 import { getUniqueQuestions } from '../utils/questionIdentity';
 import './ActivityTracker.css';
 

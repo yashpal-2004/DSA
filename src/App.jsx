@@ -442,7 +442,7 @@ function App() {
           zoom: `${zoomLevel}%`
         }}>
           <QuestionHistoryProvider topics={topics}>
-          <Navbar topics={topics} />
+          <Navbar />
           <CommandPalette
             topics={topics}
             onSearch={setSearchTerm}

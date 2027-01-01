@@ -3,7 +3,7 @@ import { Activity, ArrowRight, BookOpen, CalendarDays, Check, ChevronLeft, Chevr
 import { a2zDurations } from '../data/a2zDurations';
 import { getUniqueQuestions } from '../utils/questionIdentity';
 import { getStudyDateKey } from '../utils/studyDay';
-import { useQuestionHistory } from './QuestionHistoryContext';
+import { useQuestionHistory } from '../utils/questionHistoryContext';
 import { readStudyTargetDate, STUDY_TARGET_CHANGED_EVENT } from '../data/studyTarget';
 import './WeeklyReview.css';
 

@@ -6,7 +6,7 @@ import { DEFAULT_THRESHOLD, readThresholds, saveThresholds } from '../utils/road
 import { TOPIC_TIERS } from '../data/topicTiers';
 import { getQuestionIdentity } from '../utils/questionIdentity';
 import { findA2ZVideos } from '../utils/a2zMatch';
-import { useQuestionHistory } from './QuestionHistoryContext';
+import { useQuestionHistory } from '../utils/questionHistoryContext';
 import './Analytics.css';
 
 const Dashboard = ({ topics }) => {

@@ -7,7 +7,7 @@ import {
 import './Navbar.css';
 import './NavigationMenu.css';
 import { getStudyDateKey } from '../utils/studyDay';
-import { useQuestionHistory } from './QuestionHistoryContext';
+import { useQuestionHistory } from '../utils/questionHistoryContext';
 
 const mainLinks = [
     { to: '/', icon: PanelsTopLeft, label: 'Overview' },
@@ -49,7 +49,7 @@ function getCurrentStreak(dateKeys, now = new Date()) {
     return streak;
 }
 
-function NavbarStreaks({ topics }) {
+function NavbarStreaks() {
     const [now, setNow] = useState(() => new Date());
     const { questionHistory, a2zSubmissions } = useQuestionHistory();
     const videoDates = new Set(a2zSubmissions
@@ -94,13 +94,14 @@ function NavbarClock() {
 
     return <div className="navbar-clock" aria-label="Local time and study-day reset countdown">
         <Clock3 size={16} aria-hidden="true" />
-        <time dateTime={now.toISOString()}>{now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>
-        <span className="navbar-clock-divider" aria-hidden="true" />
-        <span className="navbar-reset-countdown" title="Time until the 5:30 AM study-day reset">5:30 AM in <strong>{countdown}</strong></span>
+        <div className="navbar-clock-copy">
+            <time dateTime={now.toISOString()}>{now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>
+            <span className="navbar-reset-countdown" title="Time until the 5:30 AM study-day reset">5:30 AM in <strong>{countdown}</strong></span>
+        </div>
     </div>;
 }
 
-const Navbar = ({ topics = [] }) => {
+const Navbar = () => {
     const menuRef = useRef(null);
     const { pathname } = useLocation();
     const sheetActive = sheets.some(({ to }) => pathname === to || pathname.startsWith(to + '/'));
@@ -176,7 +177,7 @@ const Navbar = ({ topics = [] }) => {
                     );
                 })}
             </nav>
-            <NavbarStreaks topics={topics} />
+            <NavbarStreaks />
             <NavbarClock />
         </header>
     );

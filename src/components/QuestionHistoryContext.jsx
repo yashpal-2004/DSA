@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getApps, initializeApp } from 'firebase/app';
 import { doc, getFirestore, onSnapshot } from 'firebase/firestore';
 import { buildQuestionHistory } from '../utils/questionHistory';
+import { QuestionHistoryContext } from '../utils/questionHistoryContext';
 
 const firebaseConfig = {
     apiKey: 'AIzaSyBQF_MD3goWyEdF-CLKbIS6yStN9yD_ypg', authDomain: 'dsa-450-4fa5e.firebaseapp.com',
@@ -10,8 +11,6 @@ const firebaseConfig = {
 };
 const app = getApps().find(item => item.name === 'a2z_dsa') || initializeApp(firebaseConfig, 'a2z_dsa');
 const db = getFirestore(app);
-const QuestionHistoryContext = createContext({ questionHistory: [], a2zCompleted: {}, a2zSubmissions: [], a2zHistoryReady: false });
-
 export function QuestionHistoryProvider({ topics, children }) {
     const [a2zCompleted, setA2zCompleted] = useState({});
     const [a2zSubmissions, setA2zSubmissions] = useState([]);
@@ -30,8 +29,4 @@ export function QuestionHistoryProvider({ topics, children }) {
     const questionHistory = useMemo(() => buildQuestionHistory(topics, a2zSubmissions), [topics, a2zSubmissions]);
     const value = useMemo(() => ({ questionHistory, a2zCompleted, a2zSubmissions, a2zHistoryReady }), [questionHistory, a2zCompleted, a2zSubmissions, a2zHistoryReady]);
     return <QuestionHistoryContext.Provider value={value}>{children}</QuestionHistoryContext.Provider>;
-}
-
-export function useQuestionHistory() {
-    return useContext(QuestionHistoryContext);
 }

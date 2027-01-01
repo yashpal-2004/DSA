@@ -4,7 +4,7 @@ import { Target } from 'lucide-react';
 import { a2zDurations } from '../data/a2zDurations';
 import { getUniqueQuestions } from '../utils/questionIdentity';
 import { getStudyDateKey } from '../utils/studyDay';
-import { useQuestionHistory } from './QuestionHistoryContext';
+import { useQuestionHistory } from '../utils/questionHistoryContext';
 import './TargetWidget.css';
 
 const ESTIMATED_MINUTES_BY_DIFFICULTY = { easy: 20, medium: 35, hard: 55 };

@@ -4,7 +4,7 @@ import { a2zDurations } from '../data/a2zDurations';
 import './Planning.css';
 import { getUniqueQuestions } from '../utils/questionIdentity';
 import { getStudyDateKey } from '../utils/studyDay';
-import { useQuestionHistory } from './QuestionHistoryContext';
+import { useQuestionHistory } from '../utils/questionHistoryContext';
 import {
     dateToInputValue, readStudyTargetDate, STUDY_TARGET_CHANGED_EVENT
 } from '../data/studyTarget';
