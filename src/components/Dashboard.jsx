@@ -126,7 +126,9 @@ const Dashboard = ({ topics, onToggleSolved }) => {
                         <h3 id={'topic-tier-' + tier.id}>{tier.title}</h3>
                         <span className="topic-tier-salary">{tier.salary}</span>
                         <span className="topic-tier-progress-chip">{tier.progressPercent}% complete</span>
-                        <span className="topic-tier-readiness-chip">Readiness target {tier.readinessTarget}%{tier.readinessGap > 0 ? ` · ${tier.readinessGap}% to go` : ' · reached'}</span>
+                        <span className={`topic-tier-readiness-chip ${tier.readinessGap > 0 ? 'is-pending' : 'is-reached'}`}>
+                            Readiness target {tier.readinessTarget}%{tier.readinessGap > 0 ? ` · ${tier.readinessGap}% to go` : ' · reached'}
+                        </span>
                     </div>
                     <p>{tier.description}</p>
                 </header>
