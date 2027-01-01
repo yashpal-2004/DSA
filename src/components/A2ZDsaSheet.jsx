@@ -652,6 +652,18 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onImportSolvedQuestions, onT
         ? seventyFiveDayMatches.map(section => ({ ...section, items: section.items.filter(item => item.video.leetcode) })).filter(section => section.items.length)
         : seventyFiveDayMatches;
     const visible75DayCount = visible75DayMatches.reduce((sum, section) => sum + section.items.length, 0);
+    const seventyFiveProgress = useMemo(() => {
+        const items = visible75DayMatches.flatMap(section => section.items);
+        const questionDone = items.filter(item => isVideoLeetCodeSolved(topics, lcSolvedMap, item.video)).length;
+        const videoIds = new Set(items.map(item => item.video.id));
+        const videoDone = [...videoIds].filter(id => completedMap[id]).length;
+        return {
+            questionsTotal: items.length,
+            questionsDone: questionDone,
+            videosTotal: videoIds.size,
+            videosDone: videoDone
+        };
+    }, [visible75DayMatches, topics, lcSolvedMap, completedMap]);
     useEffect(() => {
         try { localStorage.setItem('a2z-75day-hide-non-leetcode-v1', String(hideNonLeetCode75)); }
         catch { /* Preference storage may be unavailable in private browsing. */ }
@@ -744,6 +756,16 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onImportSolvedQuestions, onT
                         <p>Questions from the list that match a lesson in the A2Z course.</p>
                     </div>
                     <div className="a2z-75day-count"><strong>{visible75DayCount}</strong><span>{hideNonLeetCode75 ? 'LeetCode matches' : 'matched in A2Z'}</span><small>{hideNonLeetCode75 ? `of ${seventyFiveMatchedCount} A2Z matches` : 'of 75 questions'}</small></div>
+                </div>
+                <div className="a2z-75day-progress" aria-label="75 Days of DSA progress">
+                    <article><strong>Questions</strong><div className="a2z-75day-progress-chips">
+                        <span className="is-done"><CheckCircle size={13} />Done <b>{seventyFiveProgress.questionsDone}</b></span>
+                        <span className="is-left"><Target size={13} />Left <b>{seventyFiveProgress.questionsTotal - seventyFiveProgress.questionsDone}</b></span>
+                    </div><small>{seventyFiveProgress.questionsTotal} total</small></article>
+                    <article><strong>Videos</strong><div className="a2z-75day-progress-chips">
+                        <span className="is-done"><CheckCircle size={13} />Done <b>{seventyFiveProgress.videosDone}</b></span>
+                        <span className="is-left"><Play size={12} />Left <b>{seventyFiveProgress.videosTotal - seventyFiveProgress.videosDone}</b></span>
+                    </div><small>{seventyFiveProgress.videosTotal} total</small></article>
                 </div>
                 <div className="a2z-75day-controls">
                     <div className="a2z-75day-control-summary">
