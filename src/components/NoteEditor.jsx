@@ -110,7 +110,7 @@ const tools = [
 
 function EditableNote({ value, onChange, editorRef }) {
     // Keep the initial React children stable while the browser edits the document.
-    const initial = useRef(value);
+    const [initial] = useState(value);
     const sync = () => { if (editorRef.current) onChange(serializeNote(editorRef.current)); };
     return <div className="note-rich-input" ref={editorRef} contentEditable suppressContentEditableWarning
         role="textbox" aria-label="Study note" aria-multiline="true" data-placeholder="Write your approach, edge cases, or reminders…"
@@ -119,7 +119,7 @@ function EditableNote({ value, onChange, editorRef }) {
             document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
             sync();
         }}>
-        {initial.current.trim() ? <NoteContent text={initial.current} /> : null}
+        {initial.trim() ? <NoteContent text={initial} /> : null}
     </div>;
 }
 

@@ -91,7 +91,6 @@ function GlobalTargetWidget({ topics }) {
 
   useLayoutEffect(() => {
     if (pathname === '/') {
-      setTargetSlot(null);
       return;
     }
 
@@ -106,7 +105,6 @@ function GlobalTargetWidget({ topics }) {
       header.appendChild(slot);
       setTargetSlot(slot);
     };
-    setTargetSlot(null);
     attach();
     const observer = new MutationObserver(attach);
     if (!slot) observer.observe(document.querySelector('.study-workspace') || document.body, { childList: true, subtree: true });
@@ -116,7 +114,7 @@ function GlobalTargetWidget({ topics }) {
     };
   }, [pathname]);
 
-  return targetSlot ? createPortal(
+  return pathname !== '/' && targetSlot ? createPortal(
     <>
       <div className="workspace-target-label">Study target</div>
       <TargetWidget topics={topics} inline />
@@ -275,24 +273,26 @@ function App() {
     fetchData();
   }, []);
 
+  const saveZoom = (level) => {
+    const settingsRef = doc(db, "settings", "global");
+    setDoc(settingsRef, { zoomLevel: level }, { merge: true })
+      .catch(e => console.error("Failed to save zoom:", e));
+  };
+
   // Keyboard shortcuts for zoom
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.ctrlKey) {
         if (e.key === '=' || e.key === '+') {
           e.preventDefault();
-          setZoomLevel(prev => {
-            const next = Math.min(prev + 10, 200);
-            saveZoom(next);
-            return next;
-          });
+          const next = Math.min(zoomLevel + 10, 200);
+          setZoomLevel(next);
+          saveZoom(next);
         } else if (e.key === '-') {
           e.preventDefault();
-          setZoomLevel(prev => {
-            const next = Math.max(prev - 10, 50);
-            saveZoom(next);
-            return next;
-          });
+          const next = Math.max(zoomLevel - 10, 50);
+          setZoomLevel(next);
+          saveZoom(next);
         } else if (e.key === '0') {
           e.preventDefault();
           setZoomLevel(100);
@@ -303,14 +303,7 @@ function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  const saveZoom = (level) => {
-    // Debounced or direct save to Firestore
-    const settingsRef = doc(db, "settings", "global");
-    setDoc(settingsRef, { zoomLevel: level }, { merge: true })
-      .catch(e => console.error("Failed to save zoom:", e));
-  };
+  }, [zoomLevel]);
 
   const handleToggleSolved = (topicId, questionId) => {
     const clickedTopic = topics.find(topic => topic.id === topicId);

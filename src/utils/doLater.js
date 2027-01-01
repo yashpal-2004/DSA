@@ -21,7 +21,8 @@ export function toggleLater(topic, id) {
     const k = laterKey(topic, id);
     if (next[k]) delete next[k]; else next[k] = true;
     entries = next;
-    try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+    try { localStorage.setItem(key, JSON.stringify(next)); }
+    catch { /* Keep the in-memory change when persistent storage is unavailable. */ }
     listeners.forEach(fn => fn());
 }
 export function useLater() { return useSyncExternalStore(subscribe, snapshot); }
