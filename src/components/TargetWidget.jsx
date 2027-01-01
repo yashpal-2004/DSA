@@ -4,6 +4,8 @@ import { Target } from 'lucide-react';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore, doc, onSnapshot } from 'firebase/firestore';
 import { a2zDurations } from '../data/a2zDurations';
+import { videosData } from '../data/a2zData';
+import { getLeetCodeNumber } from '../data/a2zLeetcodeMap';
 import { getQuestionIdentity, getUniqueQuestions } from '../utils/questionIdentity';
 import { submissionData } from '../data/submissions';
 import { getStudyDateKey } from '../utils/studyDay';
@@ -111,6 +113,18 @@ const TargetWidget = ({ topics, inline = false }) => {
         const todayKey = getStudyDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12));
         const knownQuestionIdentities = new Set(uniqueQuestions.map(question => getQuestionIdentity(question, question.topicId)));
         const questionById = new Map(uniqueQuestions.map(question => [String(question.id), question]));
+        const earliestA2zSolveDateByQuestion = new Map();
+        a2zSubmissions.forEach(submission => {
+            const timestamp = Number(submission?.timestamp);
+            if (!Number.isFinite(timestamp) || timestamp <= 0) return;
+            const video = videosData.find(item => String(item.id) === String(submission.videoId));
+            const questionId = getLeetCodeNumber(video?.title || '')?.num?.match(/\d+/)?.[0];
+            if (!questionId || !knownQuestionIdentities.has(`leetcode:${questionId}`)) return;
+            const date = getStudyDateKey(new Date(timestamp));
+            if (!date) return;
+            const previousDate = earliestA2zSolveDateByQuestion.get(String(questionId));
+            if (!previousDate || date < previousDate) earliestA2zSolveDateByQuestion.set(String(questionId), date);
+        });
         const seenQuestionIdentities = new Set();
         const questionIdsDoneToday = new Set();
         submissionData.forEach(submission => {
@@ -121,9 +135,13 @@ const TargetWidget = ({ topics, inline = false }) => {
         });
         uniqueQuestions.forEach(question => {
             const identity = getQuestionIdentity(question, question.topicId);
-            if (!question.solved || !question.solvedAt || seenQuestionIdentities.has(identity)) return;
+            const firstSolvedAt = question.firstSolvedAt || question.solvedAt;
+            if (!question.solved || !firstSolvedAt || seenQuestionIdentities.has(identity)) return;
             seenQuestionIdentities.add(identity);
-            if (getStudyDateKey(new Date(question.solvedAt)) === todayKey) questionIdsDoneToday.add(String(question.id));
+            const savedDate = getStudyDateKey(new Date(firstSolvedAt));
+            const a2zDate = earliestA2zSolveDateByQuestion.get(String(question.id));
+            const originalDate = a2zDate && a2zDate < savedDate ? a2zDate : savedDate;
+            if (originalDate === todayKey) questionIdsDoneToday.add(String(question.id));
         });
         const questionDoneToday = questionIdsDoneToday.size;
         const questionTimeDoneToday = [...questionIdsDoneToday].reduce((total, questionId) => {
