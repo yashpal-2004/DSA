@@ -65,6 +65,9 @@
 .topic-problem-main { min-width: 0; }
 .topic-problem h3 { font-size: .98rem; margin-top: .1rem; }
 .topic-solve, .topic-actions button { width: 30px; height: 30px; border-radius: 7px; }
+.topic-actions button.later-button.has-label { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; width: auto; min-width: 30px; padding: 0 .5rem; white-space: nowrap; }
+.topic-actions button.later-button.has-label span { font-size: .68rem; font-weight: 750; }
+.topic-actions button.later-button.is-later { color: #94610f; background: #fff1d7; border-color: #e5c887; }
 .topic-problem .badge { padding: .25rem .55rem; font-size: .67rem; }
 .study-workspace .topic-problem .study-note-preview { max-width: 650px; }
 .study-workspace .topic-page > header .topic-back {

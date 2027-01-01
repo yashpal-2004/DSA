@@ -160,7 +160,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
                     <span className={'badge badge-' + (q.difficulty || 'Easy').toLowerCase()}>{q.difficulty || 'Easy'}</span>
                     <div className="topic-actions">
                         <A2ZVideoButton id={q.id} topicId={topic.id} />
-                        <LaterButton topicId={topic.id} questionId={q.id} />
+                        <LaterButton topicId={topic.id} questionId={q.id} showLabel />
                         <button onClick={() => openCommentModal(q)} aria-label={'Edit note for ' + q.title} title="Edit note"><MessageCircle size={18} /></button>
                         <button className={q.bookmarked ? 'is-starred' : ''} onClick={() => onToggleBookmark(topic.id, q.id)}
                             aria-pressed={!!q.bookmarked} aria-label={'Toggle bookmark for ' + q.title} title="Toggle bookmark"><Bookmark size={18} fill={q.bookmarked ? 'currentColor' : 'none'} /></button>

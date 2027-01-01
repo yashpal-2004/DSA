@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock } from 'lucide-react';
 import { laterKey, toggleLater, useLater } from '../utils/doLater';
+import './Collection.css';
 
 export default function LaterButton({ topicId, questionId, showLabel = false }) {
     const entries = useLater();
