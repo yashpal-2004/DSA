@@ -64,6 +64,22 @@
 .planning-weekly-grid article > strong { color: var(--primary); font-size: 1.05rem; }
 .planning-weekly-grid article > small { color: var(--text-muted); font-size: .73rem; }
 .planning-weekly-note { margin: .7rem 0 0; color: var(--text-muted); font-size: .75rem; }
+.planning-daily-section { margin-top: .2rem; }
+.planning-daily-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .55rem; }
+.planning-day { display: flex; flex-direction: column; min-width: 0; min-height: 168px; padding: .7rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); }
+.planning-day.is-today { border-color: #9c6572; box-shadow: 0 0 0 2px #6b2d40 inset; }
+.planning-day.is-complete { border-color: #9dc6ab; background: #f1f8f1; }
+.planning-day.is-missed, .planning-day.is-after-deadline { background: #f5eee8; }
+.planning-day-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .3rem; }
+.planning-day-heading strong { color: var(--text-main); font-size: .9rem; }
+.planning-day-heading span { color: var(--text-muted); font-size: .72rem; }
+.planning-day-state { display: flex; align-items: center; gap: .25rem; min-height: 1.5rem; margin-top: .35rem; color: var(--text-muted); font-size: .68rem; font-weight: 650; }
+.planning-day.is-today .planning-day-state { color: var(--primary); }
+.planning-day.is-complete .planning-day-state { color: #287456; }
+.planning-day-tasks { display: grid; gap: .22rem; margin-top: .25rem; color: var(--text-muted); font-size: .7rem; }
+.planning-day-tasks strong { color: var(--text-main); }
+.planning-day-check { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; margin-top: auto; padding: .38rem .5rem; border: 1px solid var(--border); border-radius: 7px; background: #f3e5e4; color: var(--primary); font-size: .72rem; font-weight: 700; cursor: pointer; }
+.planning-day-check[aria-pressed="true"] { border-color: #b5d4bd; background: #e5f1e8; color: #287456; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 @media (max-width: 640px) {
     .planning-target-bar { align-items: flex-start; flex-direction: column; }

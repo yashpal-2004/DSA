@@ -5,7 +5,8 @@ import { Calendar, ChevronDown, ChevronUp, Clock, Target, BookOpen } from 'lucid
 import { submissionData } from '../data/submissions';
 import { a2zDurations } from '../data/a2zDurations';
 import './Planning.css';
-import { getUniqueQuestions } from '../utils/questionIdentity';
+import { getQuestionIdentity, getUniqueQuestions } from '../utils/questionIdentity';
+import { getStudyDateKey } from '../utils/studyDay';
 import {
     dateToInputValue, formatStudyTargetLabel, readStudyTargetDate,
     saveStudyTargetDate, STUDY_TARGET_CHANGED_EVENT
@@ -21,6 +22,23 @@ const a2zFirebaseConfig = {
     measurementId: 'G-5E57MSK5ZL'
 };
 
+function addCalendarDays(date, days) {
+    const next = new Date(date);
+    next.setDate(next.getDate() + days);
+    return next;
+}
+
+function calendarDayDifference(from, to) {
+    const fromUtc = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
+    const toUtc = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
+    return Math.round((toUtc - fromUtc) / 86400000);
+}
+
+function dailyShare(total, days, index) {
+    if (days <= 0 || index < 0 || index >= days) return 0;
+    return Math.floor(total / days) + (index < total % days ? 1 : 0);
+}
+
 function formatWatchTime(seconds) {
     const minutes = Math.ceil(seconds / 60);
     const hours = Math.floor(minutes / 60);
@@ -32,7 +50,9 @@ function formatWatchTime(seconds) {
 
 const StudyPlan = ({ topics }) => {
     const [targetDate, setTargetDate] = useState(readStudyTargetDate);
+    const [now, setNow] = useState(() => new Date());
     const [completedVideos, setCompletedVideos] = useState({});
+    const [videoSubmissions, setVideoSubmissions] = useState([]);
     const [videoProgressLoaded, setVideoProgressLoaded] = useState(false);
     const [expandedMonth, setExpandedMonth] = useState(new Date().toLocaleString('default', { month: 'long', year: 'numeric' }));
 
@@ -47,11 +67,17 @@ const StudyPlan = ({ topics }) => {
     }, []);
 
     useEffect(() => {
+        const timer = window.setInterval(() => setNow(new Date()), 60000);
+        return () => window.clearInterval(timer);
+    }, []);
+
+    useEffect(() => {
         try {
             const app = getApps().find(existing => existing.name === 'a2z_dsa') || initializeApp(a2zFirebaseConfig, 'a2z_dsa');
             const a2zDb = getFirestore(app);
             return onSnapshot(doc(a2zDb, 'users', 'shared_global_user'), snapshot => {
                 setCompletedVideos(snapshot.exists() ? snapshot.data().completed || {} : {});
+                setVideoSubmissions(snapshot.exists() ? snapshot.data().submissions || [] : []);
                 setVideoProgressLoaded(true);
             }, error => {
                 console.warn('Could not load A2Z video progress for the weekly plan:', error);
@@ -69,18 +95,81 @@ const StudyPlan = ({ topics }) => {
     const totalSolved = allQuestions.filter(question => question.solved).length;
     const totalQuestions = allQuestions.length;
     const remainingQuestions = Math.max(0, totalQuestions - totalSolved);
-    const now = new Date();
     const daysRemaining = Math.max(0, Math.ceil((targetDate - now) / 86400000));
     const weeksRemaining = Math.ceil(daysRemaining / 7);
     const dailyQuestionTarget = daysRemaining ? remainingQuestions / daysRemaining : 0;
-    const weeklyQuestionTarget = weeksRemaining ? Math.ceil(remainingQuestions / weeksRemaining) : 0;
     const progressPercent = totalQuestions ? Math.round((totalSolved / totalQuestions) * 100) : 0;
 
     const remainingVideoList = a2zDurations.filter(video => !completedVideos[video.id]);
     const remainingVideos = remainingVideoList.length;
     const remainingVideoSeconds = remainingVideoList.reduce((total, video) => total + (video.duration || 0), 0);
-    const weeklyVideoTarget = weeksRemaining ? Math.ceil(remainingVideos / weeksRemaining) : 0;
-    const weeklyWatchSeconds = weeksRemaining ? Math.ceil(remainingVideoSeconds / weeksRemaining) : 0;
+
+    const activityByDay = useMemo(() => {
+        const days = new Map();
+        const getDay = key => {
+            if (!days.has(key)) days.set(key, { questionIds: new Set(), videoIds: new Set() });
+            return days.get(key);
+        };
+        const coreQuestionIdentities = new Set(allQuestions.map(question => getQuestionIdentity(question, question.topicId)));
+        const seenQuestions = new Set();
+        submissionData.forEach(submission => {
+            const identity = `leetcode:${String(submission.id)}`;
+            if (submission.status !== 'Accepted' || !coreQuestionIdentities.has(identity) || seenQuestions.has(identity)) return;
+            const key = /^\d{4}-\d{2}-\d{2}$/.test(submission.date)
+                ? submission.date : getStudyDateKey(new Date(submission.date));
+            getDay(key).questionIds.add(String(submission.id));
+            seenQuestions.add(identity);
+        });
+        allQuestions.forEach(question => {
+            if (!question.solved || !question.solvedAt) return;
+            const identity = getQuestionIdentity(question, question.topicId);
+            if (!coreQuestionIdentities.has(identity) || seenQuestions.has(identity)) return;
+            const key = getStudyDateKey(new Date(question.solvedAt));
+            if (!key) return;
+            getDay(key).questionIds.add(String(question.id));
+            seenQuestions.add(identity);
+        });
+        videoSubmissions.forEach(submission => {
+            const timestamp = Number(submission.timestamp);
+            if (!submission.videoId || !Number.isFinite(timestamp)) return;
+            const key = getStudyDateKey(new Date(timestamp));
+            if (key) getDay(key).videoIds.add(String(submission.videoId));
+        });
+        return days;
+    }, [allQuestions, videoSubmissions]);
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const weekStart = addCalendarDays(today, -((today.getDay() + 6) % 7));
+    const dailyPlan = Array.from({ length: 7 }, (_, index) => {
+        const date = addCalendarDays(weekStart, index);
+        const dayIndex = calendarDayDifference(today, date);
+        const dateKey = dateToInputValue(date);
+        const activityKey = getStudyDateKey(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12));
+        const activity = activityByDay.get(activityKey) || { questionIds: new Set(), videoIds: new Set() };
+        const doneVideos = [...activity.videoIds].filter(videoId => a2zDurations.some(video => video.id === videoId));
+        const doneVideoSeconds = doneVideos.reduce((total, videoId) => total + (a2zDurations.find(video => video.id === videoId)?.duration || 0), 0);
+        const isToday = dayIndex === 0;
+        const isPast = dayIndex < 0;
+        const isAfterDeadline = dayIndex >= daysRemaining;
+        return {
+            date,
+            dateKey,
+            activityKey,
+            dayIndex,
+            isToday,
+            isPast,
+            isAfterDeadline,
+            questions: isPast || isAfterDeadline ? 0 : dailyShare(remainingQuestions, daysRemaining, dayIndex),
+            videos: isPast || isAfterDeadline ? 0 : dailyShare(remainingVideos, daysRemaining, dayIndex),
+            watchSeconds: isPast || isAfterDeadline ? 0 : dailyShare(remainingVideoSeconds, daysRemaining, dayIndex),
+            questionsDone: activity.questionIds.size,
+            videosDone: doneVideos.length,
+            watchSecondsDone: doneVideoSeconds
+        };
+    });
+    const currentWeekPlan = dailyPlan.filter(day => !day.isPast && !day.isAfterDeadline);
+    const weeklyQuestionTarget = currentWeekPlan.reduce((sum, day) => sum + day.questions, 0);
+    const weeklyVideoTarget = currentWeekPlan.reduce((sum, day) => sum + day.videos, 0);
+    const weeklyWatchSeconds = currentWeekPlan.reduce((sum, day) => sum + day.watchSeconds, 0);
 
     const monthlyPlan = useMemo(() => {
         const months = [];
@@ -174,6 +263,31 @@ const StudyPlan = ({ topics }) => {
                     <article><span><Clock size={16} /> Watch time</span><strong>{weeksRemaining ? `${formatWatchTime(weeklyWatchSeconds)} / week` : remainingVideoSeconds ? 'Past due' : 'Complete'}</strong><small>{formatWatchTime(remainingVideoSeconds)} total left</small></article>
                 </div>
                 <p className="planning-weekly-note">The weekly targets recalculate when a question is solved, an A2Z video is marked complete, or you change the deadline.</p>
+            </section>
+            <section className="planning-daily-section" aria-labelledby="daily-plan-title">
+                <div className="planning-phase-heading"><h2 id="daily-plan-title">This week, day by day</h2><span>Missed work is spread over the days still available</span></div>
+                <div className="planning-daily-grid">
+                    {dailyPlan.map(day => {
+                        const dayLabel = day.date.toLocaleDateString(undefined, { weekday: 'short' });
+                        const dateLabel = day.date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+                        const hasActivity = day.questionsDone > 0 || day.videosDone > 0;
+                        const stateClass = day.isToday ? 'is-today' : day.isPast && hasActivity ? 'has-activity' : day.isPast ? 'is-missed' : day.isAfterDeadline ? 'is-after-deadline' : 'is-upcoming';
+                        return <article className={`planning-day ${stateClass}`} key={day.dateKey}>
+                            <div className="planning-day-heading"><strong>{dayLabel}</strong><span>{dateLabel}</span></div>
+                            <div className="planning-day-state">{day.isToday ? 'Today' : day.isPast ? (hasActivity ? 'Activity logged' : 'Missed · workload rolled forward') : day.isAfterDeadline ? 'After deadline' : 'Upcoming'}</div>
+                            {day.isPast ? hasActivity && <div className="planning-day-tasks">
+                                <span><strong>{day.questionsDone}</strong> questions done</span>
+                                <span><strong>{day.videosDone}</strong> videos done</span>
+                                {day.videosDone > 0 && <span><strong>{formatWatchTime(day.watchSecondsDone)}</strong> watched</span>}
+                            </div> : !day.isAfterDeadline && <div className="planning-day-tasks">
+                                <span><strong>{day.questionsDone} / {day.questions}</strong> questions</span>
+                                <span><strong>{day.videosDone} / {day.videos}</strong> videos</span>
+                                <span><strong>{formatWatchTime(day.watchSecondsDone)} / {formatWatchTime(day.watchSeconds)}</strong> watch time</span>
+                            </div>}
+                        </article>;
+                    })}
+                </div>
+                <p className="planning-weekly-note">Done counts come from your recorded question solves and A2Z video completions. Targets recalculate from what remains and the deadline.</p>
             </section>
             <section className="planning-card planning-overall">
                 <div className="planning-progress"><strong>Overall question progress</strong><strong>{progressPercent}%</strong></div>
