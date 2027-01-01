@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getApps, initializeApp } from 'firebase/app';
 import { doc, getFirestore, onSnapshot } from 'firebase/firestore';
-import { Activity, ArrowRight, BookOpen, CalendarDays, Check, Clock3, Flame, Target } from 'lucide-react';
+import { Activity, ArrowRight, BookOpen, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Flame, Target } from 'lucide-react';
 import { submissionData } from '../data/submissions';
 import { a2zDurations } from '../data/a2zDurations';
 import { videosData } from '../data/a2zData';
@@ -50,6 +50,7 @@ export default function WeeklyReview({ topics }) {
     const [now, setNow] = useState(() => new Date());
     const [loadError, setLoadError] = useState(false);
     const [reviewPeriod, setReviewPeriod] = useState('week');
+    const [periodOffset, setPeriodOffset] = useState(0);
 
     useEffect(() => {
         const app = getApps().find(item => item.name === 'a2z_dsa') || initializeApp(firebaseConfig, 'a2z_dsa');
@@ -124,7 +125,9 @@ export default function WeeklyReview({ topics }) {
         });
         return { questions, videos };
     }, [questionHistory, completedVideos, currentStartKey, currentStart]);
-    const periodStart = reviewPeriod === 'week' ? currentStart : new Date(currentStart.getFullYear(), currentStart.getMonth(), 1, 12);
+    const periodStart = reviewPeriod === 'week'
+        ? addDays(currentStart, periodOffset * 7)
+        : new Date(currentStart.getFullYear(), currentStart.getMonth() + periodOffset, 1, 12);
     const previousPeriodStart = reviewPeriod === 'week'
         ? addDays(periodStart, -7)
         : new Date(periodStart.getFullYear(), periodStart.getMonth() - 1, 1, 12);
@@ -149,7 +152,7 @@ export default function WeeklyReview({ topics }) {
     }), [questionHistory, allVideoEvents, previousPeriodStartKey, periodStartKey]);
     const chartRows = useMemo(() => {
         if (reviewPeriod === 'week') return Array.from({ length: 7 }, (_, index) => {
-            const date = addDays(currentStart, index);
+            const date = addDays(periodStart, index);
             const key = keyFromDate(date);
             const questions = periodData.questions.filter(event => event.date === key);
             const videos = periodData.videos.filter(event => event.date === key);
@@ -218,10 +221,14 @@ export default function WeeklyReview({ topics }) {
             <h1>Weekly review</h1>
             <p>A clear look at what you solved, watched, and what to take into next week.</p>
             <div className="weekly-review-controls">
-                <div className="weekly-review-period"><CalendarDays size={16} /> {reviewPeriod === 'week' ? weekLabel(currentStart) : titleMonth} <span>·</span> study days reset at 5:30 AM</div>
+                <div className="weekly-review-period"><CalendarDays size={16} /> {reviewPeriod === 'week' ? weekLabel(periodStart) : titleMonth} <span>·</span> study days reset at 5:30 AM</div>
                 <div className="weekly-period-toggle" role="group" aria-label="Review period">
-                    <button type="button" className={reviewPeriod === 'week' ? 'active' : ''} aria-pressed={reviewPeriod === 'week'} onClick={() => setReviewPeriod('week')}>Week</button>
-                    <button type="button" className={reviewPeriod === 'month' ? 'active' : ''} aria-pressed={reviewPeriod === 'month'} onClick={() => setReviewPeriod('month')}>Month</button>
+                    <button type="button" className={reviewPeriod === 'week' ? 'active' : ''} aria-pressed={reviewPeriod === 'week'} onClick={() => { setReviewPeriod('week'); setPeriodOffset(0); }}>Week</button>
+                    <button type="button" className={reviewPeriod === 'month' ? 'active' : ''} aria-pressed={reviewPeriod === 'month'} onClick={() => { setReviewPeriod('month'); setPeriodOffset(0); }}>Month</button>
+                </div>
+                <div className="weekly-period-nav" role="group" aria-label={`Change ${reviewPeriod}`}>
+                    <button type="button" aria-label={`Previous ${reviewPeriod}`} title={`Previous ${reviewPeriod}`} onClick={() => setPeriodOffset(offset => offset - 1)}><ChevronLeft size={17}/></button>
+                    <button type="button" aria-label={`Next ${reviewPeriod}`} title={`Next ${reviewPeriod}`} disabled={periodOffset >= 0} onClick={() => setPeriodOffset(offset => Math.min(0, offset + 1))}><ChevronRight size={17}/></button>
                 </div>
             </div>
         </header>
@@ -235,7 +242,7 @@ export default function WeeklyReview({ topics }) {
 
         <section className="weekly-review-grid">
             <article className="weekly-panel weekly-activity-panel">
-                <div className="weekly-panel-heading"><div><span className="weekly-eyebrow">{reviewPeriod === 'week' ? 'DAILY ACTIVITY' : 'MONTHLY ACTIVITY'}</span><h2>{reviewPeriod === 'week' ? weekLabel(currentStart) : titleMonth}</h2></div><div className="weekly-chart-legend"><span><i className="legend-question"/>Questions</span><span><i className="legend-video"/>Videos</span></div></div>
+                <div className="weekly-panel-heading"><div><span className="weekly-eyebrow">{reviewPeriod === 'week' ? 'DAILY ACTIVITY' : 'MONTHLY ACTIVITY'}</span><h2>{reviewPeriod === 'week' ? weekLabel(periodStart) : titleMonth}</h2></div><div className="weekly-chart-legend"><span><i className="legend-question"/>Questions</span><span><i className="legend-video"/>Videos</span></div></div>
                 <div className={'weekly-day-chart' + (reviewPeriod === 'month' ? ' is-monthly-chart' : '')} role="img" aria-label={`Questions and A2Z videos completed ${reviewPeriod === 'week' ? 'each day this week' : 'each week this month'}`}>
                     {chartRows.map(day => <div className={'weekly-day-column' + (day.today ? ' is-today' : '')} key={day.key}>
                         <div className="weekly-bars"><span className="weekly-bar bar-question" style={{ height: `${day.questions.length ? Math.max(5, day.questions.length / barMax * 100) : 2}%` }} title={`${day.questions.length} questions`} /><span className="weekly-bar bar-video" style={{ height: `${day.videos.length ? Math.max(5, day.videos.length / barMax * 100) : 2}%` }} title={`${day.videos.length} videos`} /></div>
