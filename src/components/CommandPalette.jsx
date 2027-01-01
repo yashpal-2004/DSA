@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+const Motion = motion;
 import { Search, Hash, Type, BookOpen, CheckCircle2, ArrowRight, CornerDownLeft, X } from 'lucide-react';
 import './CommandPalette.css';
 
@@ -97,7 +98,7 @@ const CommandPalette = ({ topics, onSearch, setSearchMode }) => {
     return <AnimatePresence>
         {isOpen && <div className="palette-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) close(); }}
             onKeyDown={event => { if (event.key === 'Escape' && event.target !== inputRef.current) close(); }}>
-            <motion.section className="palette-dialog" role="dialog" aria-modal="true" aria-label="Search AlgoAtlas"
+            <Motion.section className="palette-dialog" role="dialog" aria-modal="true" aria-label="Search AlgoAtlas"
                 initial={{ opacity: 0, y: -10, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8 }} transition={{ duration: .15 }}>
                 <div className="palette-heading">
@@ -147,7 +148,7 @@ const CommandPalette = ({ topics, onSearch, setSearchMode }) => {
                 </div>
                 <footer className="palette-footer"><span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span>
                     <span><CornerDownLeft size={14} /> Open</span><span><kbd>Esc</kbd> Close</span></footer>
-            </motion.section>
+            </Motion.section>
         </div>}
     </AnimatePresence>;
 };

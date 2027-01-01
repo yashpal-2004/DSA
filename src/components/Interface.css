@@ -249,6 +249,20 @@ body {
     :root .home-hero { grid-template-columns: minmax(0, 1fr) 200px; }
 }
 
+/* Keep the complete desktop navbar on one line when the viewport has room. */
+@media (min-width: 1400px) {
+    :root .app-navbar { flex-wrap: nowrap; gap: .48rem; padding-left: .65rem; padding-right: clamp(.7rem, 1.6vw, 1.6rem); }
+    :root .navbar-brand { justify-content: flex-start; padding-left: 0; margin-left: 0; }
+    :root .navbar-links { flex: 0 1 auto; flex-wrap: nowrap; gap: .12rem; }
+    :root .navbar-link { gap: .28rem; padding: .42rem .43rem; font-size: .78rem; }
+    :root .navbar-link svg { flex: 0 0 auto; }
+    :root .navbar-shortcuts { gap: .3rem; padding-left: .55rem; margin-left: auto; }
+    :root .navbar-shortcut { gap: .3rem; padding: .4rem .48rem; font-size: .73rem; }
+    :root .navbar-streaks { gap: .28rem; padding-left: .55rem; }
+    :root .navbar-streak { gap: .16rem; padding: .3rem .36rem; }
+    :root .navbar-clock { gap: .4rem; padding-left: .55rem; font-size: .69rem; }
+}
+
 /* Landing page has its own target panel inside the hero; size it independently. */
 :root .home-hero {
     grid-template-columns: minmax(0, 1fr) minmax(340px, 380px);

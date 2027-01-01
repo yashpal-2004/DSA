@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Play } from 'lucide-react';
-import { findA2ZVideo } from './A2ZMatchBadge';
+import { findA2ZVideo } from '../utils/a2zMatch';
 import A2ZVideoPlayer from './A2ZVideoPlayer';
 
 export default function A2ZVideoButton({ id, topicId, compact = false }) {

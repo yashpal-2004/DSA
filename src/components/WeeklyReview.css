@@ -28,8 +28,8 @@
 .weekly-review-kicker, .weekly-review-period { display: flex; align-items: center; gap: .5rem; color: #e8c99b; font-size: .78rem; font-weight: 800; letter-spacing: .08em; }
 .weekly-review-hero h1 { margin: .5rem 0 .2rem; font-size: clamp(1.8rem, 3.5vw, 2.55rem); line-height: 1.12; letter-spacing: -.045em; }
 .weekly-review-hero p { margin: .5rem 0 1.15rem; color: #f0dfd4; }
-.weekly-review-period { width: fit-content; padding: .55rem .75rem; border: 1px solid rgba(255, 239, 215, .22); border-radius: 999px; color: #fff4e6; font-size: .78rem; letter-spacing: 0; }
-.weekly-review-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; grid-column: 1; }
+.weekly-review-period { width: fit-content; margin-right: auto; padding: .55rem .75rem; border: 1px solid rgba(255, 239, 215, .22); border-radius: 999px; color: #fff4e6; font-size: .78rem; letter-spacing: 0; }
+.weekly-review-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .6rem; grid-column: 1; }
 .weekly-period-toggle { display: inline-flex; gap: .2rem; padding: .2rem; border: 1px solid rgba(255, 239, 215, .23); border-radius: .75rem; background: rgba(39, 12, 24, .22); }
 .weekly-period-toggle button { border: 0; border-radius: .55rem; padding: .4rem .7rem; color: #f2ddd3; background: transparent; font: inherit; font-size: .75rem; font-weight: 800; cursor: pointer; }
 .weekly-period-toggle button:hover { background: rgba(255, 244, 230, .12); }
@@ -38,6 +38,7 @@
 .weekly-period-nav button { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid rgba(255, 239, 215, .32); border-radius: .6rem; color: #fff4e6; background: rgba(255, 244, 230, .1); cursor: pointer; }
 .weekly-period-nav button:hover:not(:disabled) { color: #502034; background: #f5e6d7; }
 .weekly-period-nav button:disabled { opacity: .38; cursor: not-allowed; }
+.weekly-period-nav button.weekly-period-today { width: auto; padding-inline: .65rem; font-size: .72rem; font-weight: 800; }
 .weekly-review-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0; }
 .weekly-summary-card, .weekly-panel { border: 1px solid #dfcfc1; border-radius: 1rem; background: linear-gradient(145deg, #fffaf3, #f5ede5); box-shadow: 0 8px 22px rgba(70, 35, 35, .055); }
 .weekly-summary-card { display: flex; align-items: flex-start; gap: .8rem; min-width: 0; padding: 1rem; }

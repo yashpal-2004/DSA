@@ -4,11 +4,10 @@ import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useState, useMemo } from 'react';
 import { Target, Trophy, Search, BookOpen, ExternalLink, CheckCircle, Bookmark, MessageCircle, X, Send, Filter, Check, Flame, Plus, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+const Motion = motion;
 import { submissionData } from '../data/submissions';
 
 const Hot150Sheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBookmark, onSaveComment, onAddQuestion }) => {
-    const navigate = useNavigate();
 
     // Filter States
     const [difficultyFilter, setDifficultyFilter] = useState('All'); 
@@ -60,7 +59,6 @@ const Hot150Sheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleB
     const stats = useMemo(() => getQuestionStats(allQuestions), [allQuestions]);
     const totalSolved = stats.solved;
     const totalQuestions = stats.total;
-    const overallProgress = stats.percent;
 
     // Find questions done in submissionData but NOT in any leetcode sheet
     const externalSolved = useMemo(() => {
@@ -145,6 +143,12 @@ const Hot150Sheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleB
                             <button onClick={() => onToggleSolved(q.topicId, q.id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
                                 <CheckCircle size={22} color={q.solved ? '#10b981' : '#cbb8aa'} />
                             </button>
+                            <button type="button" onClick={() => onToggleBookmark(q.topicId, q.id)}
+                                aria-pressed={!!q.bookmarked} aria-label={q.bookmarked ? 'Remove bookmark' : 'Bookmark question'}
+                                title={q.bookmarked ? 'Remove bookmark' : 'Bookmark question'}
+                                style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+                                <Bookmark size={22} color={q.bookmarked ? '#f59e0b' : '#cbb8aa'} fill={q.bookmarked ? '#f59e0b' : 'none'} />
+                            </button>
                             <button onClick={() => openCommentModal(q)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
                                 <MessageCircle size={22} color={q.comment ? 'var(--primary)' : '#cbb8aa'} />
                             </button>
@@ -172,7 +176,7 @@ const Hot150Sheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleB
             <AnimatePresence>
                 {showSyncModal && (
                     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000 }}>
-                        <motion.div
+                        <Motion.div
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -222,7 +226,7 @@ const Hot150Sheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleB
                                     Done
                                 </button>
                             </div>
-                        </motion.div>
+                        </Motion.div>
                     </div>
                 )}
             </AnimatePresence>
@@ -231,7 +235,7 @@ const Hot150Sheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleB
             <AnimatePresence>
                 {showManualModal && (
                     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000 }}>
-                        <motion.div
+                        <Motion.div
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -318,7 +322,7 @@ const Hot150Sheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleB
                                     Save Question
                                 </button>
                             </form>
-                        </motion.div>
+                        </Motion.div>
                     </div>
                 )}
             </AnimatePresence>

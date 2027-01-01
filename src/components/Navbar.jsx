@@ -195,11 +195,13 @@ const Navbar = ({ topics = [] }) => {
                 <img className="navbar-logo" src="/algoatlas.svg" alt="" />
             </Link>
             <nav id="main-navigation" className="navbar-links" aria-label="Main navigation">
-                {mainLinks.map(({ to, icon: Icon, label }, index) => (
+                {mainLinks.map(({ to, icon, label }, index) => {
+                    const IconComponent = icon;
+                    return (
                     <React.Fragment key={to}>
                         <NavLink to={to} end={to === '/'} onClick={closeMenu}
                             className={({ isActive }) => 'navbar-link' + (isActive ? ' active' : '')}>
-                            <Icon size={17} strokeWidth={1.8} /><span>{label}</span>
+                            <IconComponent size={17} strokeWidth={1.8} /><span>{label}</span>
                         </NavLink>
                         {index === 0 && <details className="sheet-menu" ref={menuRef}>
                             <summary className={'navbar-link sheet-menu-trigger' + (sheetActive ? ' active' : '')}>
@@ -208,24 +210,31 @@ const Navbar = ({ topics = [] }) => {
                             </summary>
                             <div className="sheet-menu-panel">
                                 <div className="sheet-menu-heading">Study sheets</div>
-                                {sheets.map(({ to: sheetTo, icon: Icon, label }) => (
+                                {sheets.map(({ to: sheetTo, icon, label }) => {
+                                    const IconComponent = icon;
+                                    return (
                                     <NavLink key={sheetTo} to={sheetTo} onClick={closeMenu}
                                         className={({ isActive }) => 'sheet-menu-item' + (isActive ? ' selected' : '')}>
-                                        <Icon size={17} strokeWidth={1.8} /><span>{label}</span>
+                                        <IconComponent size={17} strokeWidth={1.8} /><span>{label}</span>
                                     </NavLink>
-                                ))}
+                                    );
+                                })}
                             </div>
                         </details>}
                     </React.Fragment>
-                ))}
+                    );
+                })}
             </nav>
             <nav className="navbar-shortcuts" aria-label="Take U Forward sheets">
-                {shortcuts.map(({ href, icon: Icon, label }) => (
+                {shortcuts.map(({ href, icon, label }) => {
+                    const IconComponent = icon;
+                    return (
                     <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="navbar-shortcut">
-                        <Icon size={16} strokeWidth={1.8} /><span>{label}</span>
+                        <IconComponent size={16} strokeWidth={1.8} /><span>{label}</span>
                         <ExternalLink size={12} aria-hidden="true" />
                     </a>
-                ))}
+                    );
+                })}
             </nav>
             <NavbarStreaks topics={topics} />
             <NavbarClock />

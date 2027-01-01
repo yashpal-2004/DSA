@@ -5,6 +5,7 @@ import React, { useMemo, useState } from 'react';
 import TopicCard from './TopicCard';
 import { Target, Trophy, Clock, Search, BookOpen, ExternalLink, CheckCircle, Bookmark, MessageCircle, MessageSquare, X, Send } from 'lucide-react';
 import { motion } from 'framer-motion';
+const Motion = motion;
 import { useNavigate } from 'react-router-dom';
 
 const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBookmark, onSaveComment }) => {
@@ -67,7 +68,7 @@ const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBook
                         </div>
                     ) : (
                         matchedQuestions.map((q, i) => (
-                            <motion.div
+                            <Motion.div
                                 key={`${q.topicId}-${q.id}`}
                                 initial={{ opacity: 0, y: 8 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -140,25 +141,25 @@ const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBook
                                         Solve <ExternalLink size={14} />
                                     </a>
                                 </div>
-                            </motion.div>
+                            </Motion.div>
                         ))
                     )
                 ) : (
-                    <motion.div
+                    <Motion.div
                         layout
                         className="stagger-grid"
                     >
                         {topics.map((topic) => (
                             <TopicCard key={topic.id} topic={topic} customPath="/gfg/topic" />
                         ))}
-                    </motion.div>
+                    </Motion.div>
                 )}
             </div>
 
             {/* Comment Modal */}
             {activeCommentQuestion && (
                 <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000 }}>
-                    <motion.div
+                    <Motion.div
                         initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         className="glass-card"
@@ -202,7 +203,7 @@ const GFGSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBook
                                 Save Note
                             </button>
                         </div>
-                    </motion.div>
+                    </Motion.div>
                 </div>
             )}
         </div>

@@ -84,7 +84,7 @@ const StudyPlan = ({ topics }) => {
             });
         } catch (error) {
             console.warn('Could not connect the A2Z video progress to the weekly plan:', error);
-            setVideoProgressLoaded(true);
+            queueMicrotask(() => setVideoProgressLoaded(true));
             return undefined;
         }
     }, []);

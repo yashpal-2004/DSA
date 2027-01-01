@@ -1,11 +1,13 @@
-import A2ZMatchBadge, { isA2ZMatch } from './A2ZMatchBadge';
+import A2ZMatchBadge from './A2ZMatchBadge';
+import { isA2ZMatch } from '../utils/a2zMatch';
 import A2ZVideoButton from './A2ZVideoButton';
 import LaterButton from './LaterButton';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
-import React, { useState, useMemo, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { Search, ChevronLeft, ExternalLink, CheckCircle, Bookmark, Filter, MessageSquare, MessageCircle, X, Send, CalendarCheck2, ArrowUpDown } from 'lucide-react';
 import { motion } from 'framer-motion';
+const Motion = motion;
 import './TopicDetail.css';
 
 const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, isGfgOrigin }) => {
@@ -19,13 +21,6 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
     const [statusFilter, setStatusFilter] = useState('All');
     const [a2zOnly, setA2zOnly] = useState(false);
     const [sortOrder, setSortOrder] = useState('default');
-
-    useLayoutEffect(() => {
-        const queryTerm = searchParams.get('q') || '';
-        const queryMode = searchParams.get('m') === 'title' ? 'title' : 'id';
-        setSearchTerm(queryTerm);
-        setSearchMode(queryMode);
-    }, [id, searchParams]);
 
     useEffect(() => {
         window.scrollTo(0, 0);
@@ -173,7 +168,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
             {/* Comment Modal */}
             {activeCommentQuestion && (
                 <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000 }}>
-                    <motion.div
+                    <Motion.div
                         initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         className="glass-card"
@@ -217,7 +212,7 @@ const TopicDetail = ({ topics, onToggleSolved, onToggleBookmark, onSaveComment, 
                                 Save Note
                             </button>
                         </div>
-                    </motion.div>
+                    </Motion.div>
                 </div>
             )}
         </div>

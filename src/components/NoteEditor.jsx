@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import React, { useRef, useState } from 'react';
 import { Bold, Italic, Heading2, List, ListOrdered, Code, SquareCode, TextQuote, Eye, Pencil, Link2 } from 'lucide-react';
 import './NoteEditor.css';
-import { useNoteSuggestions } from './NoteSuggestions';
+import { useNoteSuggestions } from '../utils/noteSuggestionsContext';
 
 const tick = String.fromCharCode(96);
 const fence = tick.repeat(3);

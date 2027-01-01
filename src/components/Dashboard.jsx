@@ -6,7 +6,7 @@ import { DEFAULT_THRESHOLD, readThresholds, saveThresholds } from '../utils/road
 import { TOPIC_TIERS } from '../data/topicTiers';
 import './Analytics.css';
 
-const Dashboard = ({ topics, onToggleSolved }) => {
+const Dashboard = ({ topics }) => {
     const [order, setOrder] = useState('study');
     const [editing, setEditing] = useState(null);
     const changeThreshold = (id, value) => {

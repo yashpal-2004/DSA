@@ -109,8 +109,7 @@ const TargetWidget = ({ topics, inline = false }) => {
             (total, video) => total + (a2zCompleted[video.id] ? 0 : video.duration || 0), 0
         );
 
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const todayKey = getStudyDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12));
+        const todayKey = getStudyDateKey(now);
         const knownQuestionIdentities = new Set(uniqueQuestions.map(question => getQuestionIdentity(question, question.topicId)));
         const questionById = new Map(uniqueQuestions.map(question => [String(question.id), question]));
         const earliestA2zSolveDateByQuestion = new Map();

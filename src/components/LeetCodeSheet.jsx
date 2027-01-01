@@ -1,5 +1,6 @@
 import { getQuestionStats } from '../utils/questionStats';
-import A2ZMatchBadge, { isA2ZMatch } from './A2ZMatchBadge';
+import A2ZMatchBadge from './A2ZMatchBadge';
+import { isA2ZMatch } from '../utils/a2zMatch';
 import A2ZVideoButton from './A2ZVideoButton';
 import { getUniqueQuestions } from '../utils/questionIdentity';
 import LaterButton from './LaterButton';
@@ -8,6 +9,7 @@ import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useState, useMemo } from 'react';
 import { Target, Trophy, Search, BookOpen, ExternalLink, CheckCircle, Bookmark, MessageCircle, X, Send, Filter, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+const Motion = motion;
 import { useNavigate } from 'react-router-dom';
 
 const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggleBookmark, onSaveComment }) => {
@@ -241,7 +243,7 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
             {/* Comment Modal */}
             {activeCommentQuestion && (
                 <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000 }}>
-                    <motion.div
+                    <Motion.div
                         initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         className="glass-card"
@@ -285,7 +287,7 @@ const LeetCodeSheet = ({ topics, searchTerm, searchMode, onToggleSolved, onToggl
                                 Save Note
                             </button>
                         </div>
-                    </motion.div>
+                    </Motion.div>
                 </div>
             )}
         </div>

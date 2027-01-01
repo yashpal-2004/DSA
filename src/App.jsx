@@ -85,6 +85,11 @@ function ScrollToTop() {
   return null;
 }
 
+function TopicDetailRoute(props) {
+  const location = useLocation();
+  return <TopicDetail key={`${location.pathname}${location.search}`} {...props} />;
+}
+
 function GlobalTargetWidget({ topics }) {
   const { pathname } = useLocation();
   const [targetSlot, setTargetSlot] = useState(null);
@@ -427,8 +432,8 @@ function App() {
               <Route path="/" element={<HomePage topics={coreTopics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} />} />
               <Route path="/dashboard" element={<Navigate to="/" replace />} />
               <Route path="/gfg" element={<ErrorBoundary><GFGSheet topics={gfgTopics} searchTerm={searchTerm} searchMode={searchMode} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
-              <Route path="/topic/:id" element={<ErrorBoundary><TopicDetail topics={topics} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
-              <Route path="/gfg/topic/:id" element={<ErrorBoundary><TopicDetail topics={topics} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} isGfgOrigin={true} /></ErrorBoundary>} />
+              <Route path="/topic/:id" element={<ErrorBoundary><TopicDetailRoute topics={topics} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
+              <Route path="/gfg/topic/:id" element={<ErrorBoundary><TopicDetailRoute topics={topics} onToggleSolved={handleToggleSolved} onToggleBookmark={handleToggleBookmark} onSaveComment={handleSaveComment} isGfgOrigin={true} /></ErrorBoundary>} />
               <Route path="/roadmap" element={<ErrorBoundary><Roadmap topics={topics} /></ErrorBoundary>} />
               <Route path="/bookmarks" element={<ErrorBoundary><BookmarkPage topics={topics} onToggleBookmark={handleToggleBookmark} onToggleSolved={handleToggleSolved} onSaveComment={handleSaveComment} /></ErrorBoundary>} />
               <Route path="/activity" element={<ErrorBoundary><ActivityTracker topics={topics} /></ErrorBoundary>} />

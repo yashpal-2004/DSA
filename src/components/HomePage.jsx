@@ -8,6 +8,7 @@ import Dashboard from './Dashboard';
 import NoteEditor, { NoteContent, NotePreview } from './NoteEditor';
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
+const Motion = motion;
 import TargetWidget from './TargetWidget';
 import './HomePage.css';
 import { useNavigate } from 'react-router-dom';
@@ -75,7 +76,7 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
 
     return (
         <div className="container home-page" style={{ paddingTop: '1.5rem', paddingBottom: '5rem' }}>
-            <motion.header className="home-hero"
+            <Motion.header className="home-hero"
                 initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
                 <div className="home-hero-copy">
                     <div className="home-kicker"><span /> AlgoAtlas / Study overview</div>
@@ -94,7 +95,7 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
                     <div className="home-target-label"><Target size={17} /> Study target</div>
                     <TargetWidget topics={topics} inline />
                 </div>
-            </motion.header>
+            </Motion.header>
 
             <section className="home-metrics" aria-label="Study statistics">
                 {[
@@ -103,13 +104,16 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
                     { label: 'Easy', value: easy.solved, total: easy.total, icon: Gauge, tone: 'green' },
                     { label: 'Medium', value: medium.solved, total: medium.total, icon: Gauge, tone: 'amber' },
                     { label: 'Hard', value: hard.solved, total: hard.total, icon: Gauge, tone: 'red' }
-                ].map(({ label, value, total, icon: Icon, tone }) => (
+                ].map(({ label, value, total, icon, tone }) => {
+                    const IconComponent = icon;
+                    return (
                     <div className={`home-metric home-metric-${tone}`} key={label}>
-                        <div className="home-metric-icon"><Icon size={19} /></div>
+                        <div className="home-metric-icon"><IconComponent size={19} /></div>
                         <div className="home-metric-label">{label}</div>
                         <div className="home-metric-value">{value}{total != null && <span> / {total}</span>}</div>
                     </div>
-                ))}
+                    );
+                })}
             </section>
 
             {/* Conditional Content */}
@@ -122,7 +126,7 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
                         </div>
                     ) : (
                         matchedQuestions.map((q, i) => (
-                            <motion.div
+                            <Motion.div
                                 key={`${q.topicId}-${q.id}`}
                                 initial={{ opacity: 0, y: 8 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -198,18 +202,18 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
                                         Solve <ExternalLink size={14} />
                                     </a>
                                 </div>
-                            </motion.div>
+                            </Motion.div>
                         ))
                     )}
                 </div>
             ) : (
-                <Dashboard topics={sortedTopics} onToggleSolved={onToggleSolved} />
+                <Dashboard topics={sortedTopics} />
             )}
 
             {/* Comment Modal */}
             {activeCommentQuestion && (
                 <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000 }}>
-                    <motion.div
+                    <Motion.div
                         initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         className="glass-card"
@@ -253,7 +257,7 @@ const HomePage = ({ topics = [], searchTerm = '', searchMode, onToggleSolved, on
                                 Save Note
                             </button>
                         </div>
-                    </motion.div>
+                    </Motion.div>
                 </div>
             )}
         </div>

@@ -1,6 +1,5 @@
 import NoteEditor, { NotePreview } from './NoteEditor';
 import SortDropdown from './SortDropdown';
-import { getStudyDateKey as getLogicalDateStr, localDateKey } from '../utils/studyDay';
 import A2ZActivity from './A2ZActivity';
 import A2ZVideoPlayer from './A2ZVideoPlayer';
 import LaterButton from './LaterButton';
@@ -11,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'framer-motion';
+const Motion = motion;
 import { 
     Target, Trophy, Search, Play, CheckCircle, 
     ExternalLink, RotateCcw, Award, Calendar, List, History, ChevronDown,
@@ -233,7 +233,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
     const [note75Text, setNote75Text] = useState('');
     const [noteText, setNoteText] = useState('');
     const [annotationError, setAnnotationError] = useState('');
-    const annotationRef = doc(a2zDb, 'users', userId, 'preferences', 'videoNotes');
+    const annotationRef = useMemo(() => doc(a2zDb, 'users', userId, 'preferences', 'videoNotes'), []);
     const updateAnnotation = (id, patch) => {
         const item = { ...annotations[id], ...patch };
         const next = { ...annotations, [id]: item };
@@ -253,7 +253,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
             }
         }).catch(() => {});
         return () => { cancelled = true; };
-    }, []);
+    }, [annotationRef]);
 
     const [topicOrder, setTopicOrder] = useState('study');
     const [editingThreshold, setEditingThreshold] = useState(null);
@@ -559,7 +559,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
             counts[v.category] = (counts[v.category] || 0) + 1;
         });
         return counts;
-    }, []);
+    }, [totalVideos]);
 
     // Filtered Video Selection
     const filteredVideos = useMemo(() => {
@@ -603,190 +603,6 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
         try { localStorage.setItem('a2z-75day-hide-non-leetcode-v1', String(hideNonLeetCode75)); }
         catch { /* Preference storage may be unavailable in private browsing. */ }
     }, [hideNonLeetCode75]);
-    // Calendar Heatmap generation
-
-
-    const activityStats = useMemo(() => {
-        const dataMap = {};
-        const datesSet = new Set();
-        
-        (submissionsList || []).forEach(sub => {
-            if (!sub.timestamp) return;
-            const d = new Date(sub.timestamp);
-            if (isNaN(d.getTime())) return;
-            const dateStr = getLogicalDateStr(d);
-            dataMap[dateStr] = (dataMap[dateStr] || 0) + 1;
-            datesSet.add(dateStr);
-        });
-
-        const oneYearAgo = new Date();
-        oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-        const oneYearAgoStr = getLogicalDateStr(oneYearAgo);
-
-        let totalSubmissions = 0;
-        let activeDaysCount = 0;
-        
-        Object.entries(dataMap).forEach(([dateStr, count]) => {
-            if (dateStr >= oneYearAgoStr) {
-                totalSubmissions += count;
-                activeDaysCount++;
-            }
-        });
-
-        const sortedDates = Array.from(datesSet).sort();
-        if (sortedDates.length === 0) {
-            return { totalSubmissions: 0, activeDaysCount: 0, maxStreak: 0, currentStreak: 0 };
-        }
-
-        let tempStreak = 0;
-        let maxStreak = 0;
-        
-        const firstDate = new Date(sortedDates[0] + 'T12:00:00');
-        const dayIter = new Date(firstDate);
-        const todayObj = new Date();
-        const logicalToday = getLogicalDateStr(todayObj);
-
-        while (getLogicalDateStr(dayIter) <= logicalToday) {
-            const dateStr = localDateKey(dayIter);
-            const count = dataMap[dateStr] || 0;
-            
-            if (count > 0) {
-                tempStreak++;
-            } else {
-                tempStreak = 0;
-            }
-            maxStreak = Math.max(maxStreak, tempStreak);
-            dayIter.setDate(dayIter.getDate() + 1);
-        }
-
-        let currentStreak = 0;
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const logicalYesterday = getLogicalDateStr(yesterday);
-        
-        let checkDate = null;
-        if (dataMap[logicalToday] > 0) {
-            checkDate = todayObj;
-        } else if (dataMap[logicalYesterday] > 0) {
-            checkDate = yesterday;
-        }
-
-        if (checkDate) {
-            const iterDate = new Date(getLogicalDateStr(checkDate) + 'T12:00:00');
-            while (dataMap[localDateKey(iterDate)] > 0) {
-                currentStreak++;
-                iterDate.setDate(iterDate.getDate() - 1);
-            }
-        }
-
-        return {
-            totalSubmissions,
-            activeDaysCount,
-            maxStreak,
-            currentStreak
-        };
-    }, [submissionsList]);
-
-    const formatSubmissionTime = (timestamp) => {
-        const date = new Date(timestamp);
-        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-    };
-
-    const formatSubmissionDate = (timestamp) => {
-        const date = new Date(timestamp);
-        return date.toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' });
-    };
-
-    const groupedLogs = useMemo(() => {
-        const groups = {};
-        const sorted = [...(submissionsList || [])].sort((a, b) => b.timestamp - a.timestamp);
-        
-        sorted.forEach(sub => {
-            if (!sub.timestamp) return;
-            const dateStr = formatSubmissionDate(getLogicalDateStr(sub.timestamp) + 'T12:00:00');
-            if (!groups[dateStr]) {
-                groups[dateStr] = {
-                    dateStr,
-                    timestamp: sub.timestamp,
-                    submissions: []
-                };
-            }
-            groups[dateStr].submissions.push(sub);
-        });
-
-        return Object.values(groups).sort((a, b) => b.timestamp - a.timestamp);
-    }, [submissionsList]);
-
-
-    const heatmapMonths = useMemo(() => {
-        const data = {};
-        (submissionsList || []).forEach(sub => {
-            if (!sub.timestamp) return;
-            const d = new Date(sub.timestamp);
-            if (isNaN(d.getTime())) return;
-            const dateStr = getLogicalDateStr(d);
-            data[dateStr] = (data[dateStr] || 0) + 1;
-        });
-
-        const today = new Date(getLogicalDateStr(new Date()) + 'T12:00:00');
-        const months = [];
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-        const currentYear = today.getFullYear();
-        const currentMonthIndex = today.getMonth();
-
-        for (let mOffset = -12; mOffset <= 0; mOffset++) {
-            const targetDate = new Date(currentYear, currentMonthIndex + mOffset, 1);
-            const year = targetDate.getFullYear();
-            const month = targetDate.getMonth();
-            
-            const isCurrentMonth = (year === today.getFullYear() && month === today.getMonth());
-            const daysInMonth = isCurrentMonth ? today.getDate() : new Date(year, month + 1, 0).getDate();
-            
-            const days = [];
-            for (let d = 1; d <= daysInMonth; d++) {
-                const dateObj = new Date(year, month, d);
-                const dateStr = localDateKey(dateObj);
-                days.push({
-                    date: dateStr,
-                    dayOfWeek: dateObj.getDay(),
-                    count: data[dateStr] || 0
-                });
-            }
-
-            const weeks = [];
-            let currentWeek = Array(7).fill(null);
-
-            days.forEach(day => {
-                currentWeek[day.dayOfWeek] = day;
-                if (day.dayOfWeek === 6) {
-                    weeks.push(currentWeek);
-                    currentWeek = Array(7).fill(null);
-                }
-            });
-
-            if (currentWeek.some(d => d !== null)) {
-                weeks.push(currentWeek);
-            }
-
-            months.push({
-                name: monthNames[month],
-                year: year,
-                weeks: weeks
-            });
-        }
-        
-        return months;
-    }, [submissionsList]);
-
-    const getHeatColor = (count) => {
-        if (count === 0) return '#ebedf0';
-        if (count <= 1) return '#9be9a8'; 
-        if (count <= 3) return '#40c463';
-        if (count <= 5) return '#30a14e';
-        return '#216e39';
-    };
-
     if (loading) {
         return <StudyLoader message="Syncing your A2Z progress" compact />;
     }
@@ -1088,18 +904,18 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
                                 }}
                             >
                                 <span>{filterOptions.find(o => o.value === statusFilter)?.label}</span>
-                                <motion.div
+                                <Motion.div
                                     animate={{ rotate: dropdownOpen ? 180 : 0 }}
                                     transition={{ duration: 0.2 }}
                                     style={{ display: 'inline-flex', alignItems: 'center', color: '#725b61' }}
                                 >
                                     <ChevronDown size={16} />
-                                </motion.div>
+                                </Motion.div>
                             </div>
 
                             <AnimatePresence>
                                 {dropdownOpen && (
-                                    <motion.div
+                                    <Motion.div
                                         initial={{ opacity: 0, y: 10 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: 10 }}
@@ -1153,7 +969,7 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
                                                 </div>
                                             );
                                         })}
-                                    </motion.div>
+                                    </Motion.div>
                                 )}
                             </AnimatePresence>
                         </div>
@@ -1216,19 +1032,6 @@ const A2ZDsaSheet = ({ topics = [], onToggleSolved, onToggleBookmark, onSaveComm
                                         const isCompleted = !!completedMap[video.id];
                                         const isLcSolved = isVideoLeetCodeSolved(topics, lcSolvedMap, video);
                                         const completionTime = completedMap[video.id];
-                                        
-                                        let formattedCheckTime = '';
-                                        if (isCompleted && completionTime) {
-                                            const d = new Date(completionTime);
-                                            if (!isNaN(d.getTime())) {
-                                                const dateStr = `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
-                                                const hours = d.getHours();
-                                                const minutes = String(d.getMinutes()).padStart(2, '0');
-                                                const ampm = hours >= 12 ? 'PM' : 'AM';
-                                                const formattedHours = hours % 12 || 12;
-                                                formattedCheckTime = `${dateStr} ${String(formattedHours).padStart(2, '0')}:${minutes} ${ampm}`;
-                                            }
-                                        }
                                         
                                         return (
                                             <article key={video.id} className={'glass-card a2z-video-card' + (isCompleted ? ' is-completed' : '')}>

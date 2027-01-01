@@ -2,7 +2,6 @@ import { getQuestionStats } from '../utils/questionStats';
 import { DEFAULT_THRESHOLD, readThresholds, saveThresholds } from '../utils/roadmapThresholds';
 import React, { useEffect, useMemo, useState } from 'react';
 import './Planning.css';
-import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
     Flag,

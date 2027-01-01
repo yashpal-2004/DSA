@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getApps, initializeApp } from 'firebase/app';
 import { doc, getFirestore, onSnapshot } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'framer-motion';
+const Motion = motion;
 import { Calendar, CheckCircle2, Flame, History, Award, Info, Hash, ChevronRight, ChevronLeft, Zap } from 'lucide-react';
 import {
     PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip
@@ -23,14 +24,6 @@ const activityFirebaseConfig = {
 const activityFirebaseApp = getApps().find(app => app.name === 'a2z_dsa') || initializeApp(activityFirebaseConfig, 'a2z_dsa');
 const activityDb = getFirestore(activityFirebaseApp);
 
-
-const getLiteralDateStr = (dateInput) => {
-    const d = new Date(dateInput);
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-};
 
 const levels = ['Easy', 'Medium', 'Hard'];
 const levelColors = { Easy: '#589873', Medium: '#c78a36', Hard: '#bf6264' };
@@ -425,7 +418,7 @@ const SubmissionHeatmap = ({ data, year }) => {
 };
 
 const TimelineDay = ({ day, idx }) => (
-    <motion.div
+    <Motion.div
         initial={{ opacity: 0, x: -20 }}
         whileInView={{ opacity: 1, x: 0 }}
         transition={{ delay: idx * 0.01 }}
@@ -442,7 +435,7 @@ const TimelineDay = ({ day, idx }) => (
 
             <div className="activity-day-questions">
                 {day.questions.map((q, i) => (
-                    <motion.div
+                    <Motion.div
                         key={`${q.id}-${i}`}
                         whileHover={{ x: 5 }}
                         className="glass-card activity-question"
@@ -460,11 +453,11 @@ const TimelineDay = ({ day, idx }) => (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
                            <span className={`badge badge-${(q.difficulty || 'Easy').toLowerCase().includes('med') ? 'medium' : (q.difficulty || 'Easy').toLowerCase()}`} style={{ fontSize: '0.65rem' }}>{q.difficulty || 'Easy'}</span>
                         </div>
-                    </motion.div>
+                    </Motion.div>
                 ))}
             </div>
         </div>
-    </motion.div>
+    </Motion.div>
 );
 
 export default ActivityTracker;

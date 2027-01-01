@@ -1,6 +1,5 @@
-import React, { createContext, useContext, useMemo } from 'react';
-
-const NoteSuggestionsContext = createContext([]);
+import React, { useMemo } from 'react';
+import { NoteSuggestionsContext } from '../utils/noteSuggestionsContext';
 
 export function NoteSuggestionsProvider({ topics, children }) {
     const suggestions = useMemo(() => {
@@ -22,4 +21,3 @@ export function NoteSuggestionsProvider({ topics, children }) {
     return <NoteSuggestionsContext.Provider value={suggestions}>{children}</NoteSuggestionsContext.Provider>;
 }
 
-export const useNoteSuggestions = () => useContext(NoteSuggestionsContext);

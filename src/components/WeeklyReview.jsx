@@ -170,7 +170,7 @@ export default function WeeklyReview({ topics }) {
             const today = getStudyDateKey(now);
             return { key: String(index), label: `Week ${index + 1}`, sublabel: `${firstDay}–${lastDay}`, questions, videos, today: today >= startKey && today < endKey };
         });
-    }, [reviewPeriod, currentStart, periodData, periodStart, periodEnd, now]);
+    }, [reviewPeriod, periodData, periodStart, now]);
     const topicRows = useMemo(() => {
         const grouped = new Map();
         periodData.questions.forEach(({ question }) => {
@@ -229,6 +229,7 @@ export default function WeeklyReview({ topics }) {
                 <div className="weekly-period-nav" role="group" aria-label={`Change ${reviewPeriod}`}>
                     <button type="button" aria-label={`Previous ${reviewPeriod}`} title={`Previous ${reviewPeriod}`} onClick={() => setPeriodOffset(offset => offset - 1)}><ChevronLeft size={17}/></button>
                     <button type="button" aria-label={`Next ${reviewPeriod}`} title={`Next ${reviewPeriod}`} disabled={periodOffset >= 0} onClick={() => setPeriodOffset(offset => Math.min(0, offset + 1))}><ChevronRight size={17}/></button>
+                    <button type="button" className="weekly-period-today" disabled={periodOffset === 0} onClick={() => setPeriodOffset(0)}>Today</button>
                 </div>
             </div>
         </header>
