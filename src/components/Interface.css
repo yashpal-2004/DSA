@@ -115,6 +115,18 @@ body {
     border-radius: 8px;
     box-shadow: none !important;
 }
+.target-today-summary {
+    display: grid;
+    gap: .2rem;
+    padding-top: .45rem;
+    border-top: 1px solid #e6d9d0;
+    color: var(--text-muted);
+    font-size: .68rem;
+}
+.target-today-heading { display: flex; align-items: center; justify-content: space-between; gap: .4rem; margin-bottom: .05rem; }
+.target-today-heading strong { color: var(--primary); font-size: .72rem; }
+.target-today-heading time { color: var(--text-muted); font-size: .65rem; }
+.target-today-line strong { color: var(--text-main); font-weight: 800; font-variant-numeric: tabular-nums; }
 :root .study-workspace .glass-card:not(.home-topic-list) {
     border: 1px solid var(--border);
     border-radius: 12px;

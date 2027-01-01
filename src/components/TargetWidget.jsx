@@ -4,7 +4,9 @@ import { Target, Clock } from 'lucide-react';
 import { initializeApp, getApps } from 'firebase/app';
 import { getFirestore, doc, onSnapshot } from 'firebase/firestore';
 import { a2zDurations } from '../data/a2zDurations';
-import { getUniqueQuestions } from '../utils/questionIdentity';
+import { getQuestionIdentity, getUniqueQuestions } from '../utils/questionIdentity';
+import { submissionData } from '../data/submissions';
+import { getStudyDateKey } from '../utils/studyDay';
 
 const ESTIMATED_MINUTES_BY_DIFFICULTY = { easy: 20, medium: 35, hard: 55 };
 
@@ -16,9 +18,25 @@ function formatDailyMinutes(totalMinutes) {
     return remainder ? `${hours}h ${remainder}m/Day` : `${hours}h/Day`;
 }
 
+function dailyShare(total, days) {
+    if (days <= 0) return 0;
+    return Math.floor(total / days) + (total % days > 0 ? 1 : 0);
+}
+
+function formatWatchTime(seconds) {
+    const minutes = Math.ceil(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    const remainder = minutes % 60;
+    if (hours && remainder) return `${hours}h ${remainder}m`;
+    if (hours) return `${hours}h`;
+    return `${remainder}m`;
+}
+
 const TargetWidget = ({ topics, inline = false }) => {
     const [targetDate, setTargetDate] = useState(readStudyTargetDate);
     const [a2zCompleted, setA2zCompleted] = useState({});
+    const [a2zSubmissions, setA2zSubmissions] = useState([]);
+    const [now, setNow] = useState(() => new Date());
 
     useEffect(() => {
         const refreshTarget = () => setTargetDate(readStudyTargetDate());
@@ -28,6 +46,11 @@ const TargetWidget = ({ topics, inline = false }) => {
             window.removeEventListener(STUDY_TARGET_CHANGED_EVENT, refreshTarget);
             window.removeEventListener('storage', refreshTarget);
         };
+    }, []);
+
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(new Date()), 60000);
+        return () => window.clearInterval(timer);
     }, []);
 
     // Firebase real-time subscription for A2Z DSA sheet progress
@@ -52,6 +75,10 @@ const TargetWidget = ({ topics, inline = false }) => {
                 if (snap.exists()) {
                     const data = snap.data();
                     setA2zCompleted(data.completed || {});
+                    setA2zSubmissions(data.submissions || []);
+                } else {
+                    setA2zCompleted({});
+                    setA2zSubmissions([]);
                 }
             }, (err) => {
                 console.warn("Failed to listen to a2z progress in widget:", err);
@@ -64,9 +91,8 @@ const TargetWidget = ({ topics, inline = false }) => {
     }, []);
 
     const stats = useMemo(() => {
-        const now = new Date();
         const diffTime = targetDate - now;
-        const diffDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+        const diffDays = Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
 
         // 1. Q Stats (from core topics)
         const coreTopics = topics.filter(topic => !topic.id.startsWith('babbar') && topic.id !== 'leetcode-top-150-plus');
@@ -74,27 +100,27 @@ const TargetWidget = ({ topics, inline = false }) => {
         const totalQ = uniqueQuestions.length;
         const solvedQ = uniqueQuestions.filter(question => question.solved).length;
         const remainingQ = totalQ - solvedQ;
-        const perDayQ = remainingQ > 0 ? (remainingQ / diffDays).toFixed(2) : 0;
+        const perDayQ = remainingQ > 0 && diffDays ? (remainingQ / diffDays).toFixed(2) : 0;
         const remainingQuestionMinutes = uniqueQuestions.reduce((total, question) => {
             if (question.solved) return total;
             return total + (ESTIMATED_MINUTES_BY_DIFFICULTY[String(question.difficulty || 'medium').toLowerCase()] || 35);
         }, 0);
-        const dailyTimeQ = remainingQuestionMinutes > 0
+        const dailyTimeQ = remainingQuestionMinutes > 0 && diffDays
             ? formatDailyMinutes(remainingQuestionMinutes / diffDays)
             : '0m/Day';
 
         // 2. V Stats (from A2Z videosData)
         const totalV = a2zDurations.length;
         const completedVCount = Object.keys(a2zCompleted).length;
-        const remainingV = totalV - completedVCount;
-        const perDayV = remainingV > 0 ? (remainingV / diffDays).toFixed(2) : 0;
+        const remainingV = Math.max(0, totalV - completedVCount);
+        const perDayV = remainingV > 0 && diffDays ? (remainingV / diffDays).toFixed(2) : 0;
 
         // Remaining watch duration
         const remainingDurationSec = a2zDurations.reduce(
             (total, video) => total + (a2zCompleted[video.id] ? 0 : video.duration || 0), 0
         );
 
-        const remainingMinutesPerDay = remainingDurationSec > 0 ? (remainingDurationSec / 60) / diffDays : 0;
+        const remainingMinutesPerDay = remainingDurationSec > 0 && diffDays ? (remainingDurationSec / 60) / diffDays : 0;
         
         let dailyTimeV = '';
         if (remainingMinutesPerDay > 0) {
@@ -110,6 +136,34 @@ const TargetWidget = ({ topics, inline = false }) => {
             dailyTimeV = '0m/Day';
         }
 
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const todayKey = getStudyDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12));
+        const knownQuestionIdentities = new Set(uniqueQuestions.map(question => getQuestionIdentity(question, question.topicId)));
+        const seenQuestionIdentities = new Set();
+        const questionIdsDoneToday = new Set();
+        submissionData.forEach(submission => {
+            const identity = `leetcode:${String(submission.id)}`;
+            if (submission.status !== 'Accepted' || !knownQuestionIdentities.has(identity) || seenQuestionIdentities.has(identity)) return;
+            seenQuestionIdentities.add(identity);
+            if (submission.date === todayKey) questionIdsDoneToday.add(String(submission.id));
+        });
+        uniqueQuestions.forEach(question => {
+            const identity = getQuestionIdentity(question, question.topicId);
+            if (!question.solved || !question.solvedAt || seenQuestionIdentities.has(identity)) return;
+            seenQuestionIdentities.add(identity);
+            if (getStudyDateKey(new Date(question.solvedAt)) === todayKey) questionIdsDoneToday.add(String(question.id));
+        });
+        const questionDoneToday = questionIdsDoneToday.size;
+        const completedVideoIdsToday = new Set(a2zSubmissions.filter(submission => {
+            const timestamp = Number(submission.timestamp);
+            return submission.videoId && Number.isFinite(timestamp) && getStudyDateKey(new Date(timestamp)) === todayKey;
+        }).map(submission => String(submission.videoId)));
+        const videoDoneToday = [...completedVideoIdsToday].filter(videoId => a2zDurations.some(video => video.id === videoId)).length;
+        const videoDoneSecondsToday = [...completedVideoIdsToday].reduce((total, videoId) => total + (a2zDurations.find(video => video.id === videoId)?.duration || 0), 0);
+        const todayQuestionTarget = dailyShare(remainingQ, diffDays);
+        const todayVideoTarget = dailyShare(remainingV, diffDays);
+        const todayWatchTimeTarget = dailyShare(remainingDurationSec, diffDays);
+
         return {
             diffDays,
             remainingQ,
@@ -117,9 +171,16 @@ const TargetWidget = ({ topics, inline = false }) => {
             dailyTimeQ,
             remainingV,
             perDayV,
-            dailyTimeV
+            dailyTimeV,
+            todayKey,
+            todayQuestionTarget,
+            todayVideoTarget,
+            todayWatchTimeTarget,
+            questionDoneToday,
+            videoDoneToday,
+            videoDoneSecondsToday
         };
-    }, [topics, a2zCompleted, targetDate]);
+    }, [topics, a2zCompleted, a2zSubmissions, targetDate, now]);
 
     return (
         <div className={inline ? 'target-widget-inline' : undefined} style={inline ? {} : {
@@ -214,6 +275,15 @@ const TargetWidget = ({ topics, inline = false }) => {
                         </div>
                     </div>
                 </div>
+                <section className="target-today-summary" aria-label="Today's study target">
+                    <div className="target-today-heading">
+                        <strong>Today</strong>
+                        <time dateTime={stats.todayKey}>{now.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</time>
+                    </div>
+                    <div className="target-today-line"><span><strong>{stats.questionDoneToday} / {stats.todayQuestionTarget}</strong> questions</span></div>
+                    <div className="target-today-line"><span><strong>{stats.videoDoneToday} / {stats.todayVideoTarget}</strong> videos</span></div>
+                    <div className="target-today-line"><span><strong>{formatWatchTime(stats.videoDoneSecondsToday)} / {formatWatchTime(stats.todayWatchTimeTarget)}</strong> watch time</span></div>
+                </section>
             </div>
             
             <style>{`

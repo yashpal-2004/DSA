@@ -408,7 +408,7 @@ function App() {
           color: 'var(--text-main)',
           zoom: `${zoomLevel}%`
         }}>
-          <Navbar />
+          <Navbar topics={topics} />
           <CommandPalette
             topics={topics}
             onSearch={setSearchTerm}
