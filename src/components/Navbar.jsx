@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
     PanelsTopLeft, LibraryBig, Activity, Route, CalendarDays, ClipboardCheck,
-    Bookmark, BookOpen, CodeXml, Flame, Trophy, ListChecks, ExternalLink, ChevronDown, Clock3, Settings2,
+    Bookmark, BookOpen, CodeXml, Flame, Trophy, ListChecks, ExternalLink, ChevronDown, Clock3, Settings2, X,
 } from 'lucide-react';
 import './Navbar.css';
 import './NavigationMenu.css';
