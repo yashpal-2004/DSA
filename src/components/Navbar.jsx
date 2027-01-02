@@ -37,16 +37,16 @@ function previousStudyDate(dateKey) {
     return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
 }
 
-function getCurrentStreak(dateKeys, now = new Date()) {
-    if (!dateKeys.size) return 0;
-    let cursor = getStudyDateKey(now);
-    if (!dateKeys.has(cursor)) cursor = previousStudyDate(cursor);
+function getStreakState(dateKeys, now = new Date()) {
+    const today = getStudyDateKey(now);
+    const todayActive = dateKeys.has(today);
+    let cursor = todayActive ? today : previousStudyDate(today);
     let streak = 0;
     while (dateKeys.has(cursor)) {
         streak++;
         cursor = previousStudyDate(cursor);
     }
-    return streak;
+    return { streak, todayActive, broken: !todayActive && streak === 0 };
 }
 
 function NavbarStreaks() {
@@ -62,15 +62,18 @@ function NavbarStreaks() {
         return () => window.clearInterval(timer);
     }, []);
 
-    const questionStreak = getCurrentStreak(new Set(questionHistory.map(event => event.date).filter(Boolean)), now);
-    const videoStreak = getCurrentStreak(videoDates, now);
+    const questionState = getStreakState(new Set(questionHistory.map(event => event.date).filter(Boolean)), now);
+    const videoState = getStreakState(videoDates, now);
+    const streakIcon = state => <span className={'navbar-streak-flame' + (!state.todayActive ? (state.broken ? ' is-broken' : ' is-idle') : '')} aria-hidden="true">
+        <Flame size={15} fill="currentColor" />{state.broken && <X className="navbar-streak-flame-break" size={9} strokeWidth={3} />}
+    </span>;
 
     return <div className="navbar-streaks" aria-label="Study streaks">
-        <Link to={`/activity?year=${getStudyDateKey(now).slice(0, 4)}`} className="navbar-streak" title={`Open question activity heatmap · ${questionStreak} ${questionStreak === 1 ? 'day' : 'days'}`} aria-label={`Open question activity heatmap. Question streak: ${questionStreak} ${questionStreak === 1 ? 'day' : 'days'}`}>
-            <span className="navbar-streak-kind">Q</span><Flame size={15} fill="currentColor" aria-hidden="true" /><strong>{questionStreak}</strong>
+        <Link to={`/activity?year=${getStudyDateKey(now).slice(0, 4)}`} className="navbar-streak" title={`Open question activity heatmap · ${questionState.streak} ${questionState.streak === 1 ? 'day' : 'days'}`} aria-label={`Open question activity heatmap. Question streak: ${questionState.streak} ${questionState.streak === 1 ? 'day' : 'days'}. ${questionState.todayActive ? 'Activity logged today.' : questionState.broken ? 'Streak broken.' : 'No questions solved today yet.'}`}>
+            <span className="navbar-streak-kind">Q</span>{streakIcon(questionState)}<strong>{questionState.streak}</strong>
         </Link>
-        <Link to={`/a2z-dsa?view=heatmap&year=${getStudyDateKey(now).slice(0, 4)}`} className="navbar-streak" title={`Open A2Z video activity heatmap · ${videoStreak} ${videoStreak === 1 ? 'day' : 'days'}`} aria-label={`Open A2Z video activity heatmap. Video streak: ${videoStreak} ${videoStreak === 1 ? 'day' : 'days'}`}>
-            <span className="navbar-streak-kind">V</span><Flame size={15} fill="currentColor" aria-hidden="true" /><strong>{videoStreak}</strong>
+        <Link to={`/a2z-dsa?view=heatmap&year=${getStudyDateKey(now).slice(0, 4)}`} className="navbar-streak" title={`Open A2Z video activity heatmap · ${videoState.streak} ${videoState.streak === 1 ? 'day' : 'days'}`} aria-label={`Open A2Z video activity heatmap. Video streak: ${videoState.streak} ${videoState.streak === 1 ? 'day' : 'days'}. ${videoState.todayActive ? 'Activity logged today.' : videoState.broken ? 'Streak broken.' : 'No videos completed today yet.'}`}>
+            <span className="navbar-streak-kind">V</span>{streakIcon(videoState)}<strong>{videoState.streak}</strong>
         </Link>
     </div>;
 }

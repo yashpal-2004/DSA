@@ -122,6 +122,10 @@
     font-weight: 850;
     letter-spacing: 0.02em;
 }
+.navbar-streak-flame { position: relative; display: inline-flex; flex: 0 0 auto; color: currentColor; }
+.navbar-streak-flame.is-idle { color: #a99da0; }
+.navbar-streak-flame.is-broken { color: #998d90; }
+.navbar-streak-flame-break { position: absolute; right: -3px; bottom: -2px; padding: 1px; border-radius: 50%; background: #652539; color: #f3d8d8; }
 .navbar-clock {
     display: flex;
     flex-shrink: 0;
